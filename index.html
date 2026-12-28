@@ -29,6 +29,11 @@ button:disabled{opacity:.6;cursor:wait}
 .dzial{margin:38px 0 -4px;padding-top:12px;border-top:2px solid var(--akcent);font-size:1.05rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:baseline}
 .tur{margin:30px 0 -6px;padding:0 2px;font-size:.98rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--akcent);display:flex;justify-content:space-between;align-items:baseline}
 .tur span{color:var(--tekst2);font-size:.78rem;font-weight:400;letter-spacing:0;text-transform:none}
+.nag{cursor:pointer;user-select:none}
+.nag:focus-visible{outline:2px solid var(--akcent);outline-offset:3px}
+.nag span::after{content:" ▾";color:var(--akcent)}
+.zw>.nag span::after{content:" ▸"}
+.zw>.tresc{display:none}
 .dzial span{color:var(--tekst2);font-size:.8rem;font-weight:400;letter-spacing:0;text-transform:none}
 .runda h2{margin:0;padding:8px 12px;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;background:var(--karta2);border:1px solid var(--linia);border-radius:8px 8px 0 0;display:flex;justify-content:space-between}
 .runda h2 span{color:var(--tekst2);font-weight:400;text-transform:none;letter-spacing:0}
@@ -225,20 +230,39 @@ button:disabled{opacity:.6;cursor:wait}
     });
     return '<div class="runda '+klasa+'"><h2>'+esc(tytul)+'<span>'+lista_.length+' '+(lista_.length===1?"mecz":"meczów")+'</span></h2>'+o+'</div>';
   }
+  /* lista, którą można zwinąć i rozwinąć; stan (zw) przetrwa automatyczne odświeżenie */
+  var zw={};
+  function zwin(k,klasa,tytul,n,tresc){
+    return '<div class="zwin'+(zw[k]?' zw':'')+'"><div class="nag '+klasa+'" data-k="'+esc(k)+'" role="button" tabindex="0">'+tytul
+      +'<span>'+n+' '+(n===1?"mecz":"meczów")+'</span></div><div class="tresc">'+tresc+'</div></div>';
+  }
+  function przelacz(nag){
+    var k=nag.getAttribute("data-k"); zw[k]=!zw[k];
+    nag.parentNode.classList.toggle("zw",!!zw[k]);
+  }
+  $("wynik").addEventListener("click",function(e){ var n=e.target.closest&&e.target.closest(".nag"); if(n) przelacz(n); });
+  $("wynik").addEventListener("keydown",function(e){
+    var n=e.target.closest&&e.target.closest(".nag");
+    if(n&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); przelacz(n); }
+  });
   function rysuj(kod,d){
     var gra=d.live.filter(function(m){return !zaplanowany(m)}), wkr=d.live.filter(zaplanowany), h="";
     /* kolejność: „Na żywo” (jedna sekcja), „Wkrótce” (jedna sekcja), potem rozegrane:
        rundy od finału w dół, grupy A–Z, reszta; wewnątrz rundy/grupy rosnąco po numerze meczu */
     var EL=listaEl([d.zak,d.live]);
     h+=sekcjaJedna(gra,"Na żywo","live",EL)+sekcjaJedna(wkr,"Wkrótce","soon",EL);
-    if(d.zak.length) h+='<div class="dzial">Zakończone<span>'+d.zak.length+' '+(d.zak.length===1?"mecz":"meczów")+'</span></div>';
-    EL.forEach(function(e){
-      var l=d.zak.filter(function(m){return elM(m)===e});
-      if(!l.length) return;
-      if(EL.length>1) h+='<div class="tur">'+esc(e||"Pozostałe")+'<span>'+l.length+' '+(l.length===1?"mecz":"meczów")+'</span></div>';
-      var Z=sekcje(l,"","",false);
-      h+=Z.rundy()+Z.grupy()+Z.inne();
-    });
+    if(d.zak.length){
+      var tr="";
+      EL.forEach(function(e){
+        var l=d.zak.filter(function(m){return elM(m)===e});
+        if(!l.length) return;
+        var Z=sekcje(l,"","",false), blokiEl=Z.rundy()+Z.grupy()+Z.inne();
+        if(EL.length>1){
+          tr+=zwin("tur:"+e,"tur",esc(e||"Pozostałe"),l.length,blokiEl);
+        } else tr+=blokiEl;
+      });
+      h+=zwin("zak","dzial","Zakończone",d.zak.length,tr);
+    }
     $("wynik").innerHTML=h||'<p class="opis">Turniej nie ma jeszcze żadnych meczów.</p>';
     $("stan").className=""; $("stan").textContent=kod+" · "+d.zak.length+" zakończonych, "+gra.length+" na żywo"+(wkr.length?", "+wkr.length+" wkrótce":"");
   }
@@ -280,7 +304,7 @@ button:disabled{opacity:.6;cursor:wait}
     if(!document.hidden&&biezacy&&timer) odswiez(biezacy);   /* po powrocie na kartę (przy włączonym auto) od razu świeże dane */
   });
   function wczytaj(kod){
-    clearInterval(timer); timer=null; biezacy=null; $("od").disabled=true;
+    clearInterval(timer); timer=null; if(biezacy!==kod) zw={}; biezacy=null; $("od").disabled=true;
     $("reczne").style.display="none"; $("wynik").innerHTML="";
     $("stan").className=""; $("stan").textContent="Pobieram dane…"; $("ok").disabled=true;
     pobierz(kod)
