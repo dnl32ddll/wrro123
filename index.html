@@ -29,9 +29,6 @@ button:disabled{opacity:.6;cursor:wait}
 #stan:empty{display:none}
 #stan{margin:14px 0 0;color:var(--tekst2);font-size:.88rem}
 #stan.err{color:#ff9aa8}
-#reczne{display:none;margin-top:12px;padding:12px;border:1px dashed var(--linia);border-radius:8px;background:var(--karta)}
-#reczne textarea{width:100%;height:110px;margin:8px 0;padding:8px;border-radius:6px;border:1px solid var(--linia);background:var(--tlo);color:var(--tekst);font:12px monospace}
-#reczne a{color:var(--akcent)}
 .runda{margin-top:18px}
 .dzial{margin:38px 0 -4px;padding-top:12px;border-top:2px solid var(--akcent);font-size:1.05rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:baseline}
 .tur{margin:30px 0 -6px;padding:0 2px;font-size:.98rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--akcent);display:flex;justify-content:space-between;align-items:baseline}
@@ -102,6 +99,7 @@ button:disabled{opacity:.6;cursor:wait}
   .okt td:nth-child(2),.okt td:nth-child(n+4){white-space:normal}
   .okt td:nth-child(n+4){min-width:62px}
 }
+body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
 .rz{display:none}
 .pr:empty{display:none}
 /* widok komputera: jeden mecz = jeden wiersz (flaga, nazwisko, średnia, wynik, średnia, nazwisko, flaga) */
@@ -129,11 +127,6 @@ button:disabled{opacity:.6;cursor:wait}
 </head>
 <body>
 <div class="wrap">
-  <h1>Mecze turnieju z DartConnect</h1>
-  <form id="f">
-    <input type="text" id="link" placeholder="Wklej link, np. https://tv.dartconnect.com/event/pdcwomseries26e24" autocomplete="off" spellcheck="false">
-    <button id="ok" type="submit">Zatwierdź</button>
-  </form>
   <div class="pasek" id="pasek">
     <button id="od" type="button" disabled>Odśwież</button>
     <label><input type="checkbox" id="auto"> Autoodświeżanie (co 60 s)</label>
@@ -148,12 +141,6 @@ button:disabled{opacity:.6;cursor:wait}
     <div class="fr"><input type="text" id="fg" placeholder="Szukaj gracza…" autocomplete="off" spellcheck="false"><button type="button" id="fc">Wyczyść filtr</button></div>
   </div>
   <div id="stan"></div>
-  <div id="reczne">
-    <b>Nie udało się pobrać danych automatycznie.</b> Przeglądarka mogła zablokować zapytanie do innej domeny.<br>
-    Otwórz <a id="rl" href="#" target="_blank" rel="noopener">link z danymi turnieju</a>, skopiuj całą treść strony i wklej ją tutaj:
-    <textarea id="json" placeholder="Wklej tu zawartość strony .../state/matches"></textarea>
-    <button id="pokaz" type="button">Pokaż mecze</button>
-  </div>
   <div id="wynik"></div>
 </div>
 <div id="ov" role="dialog" aria-modal="true" aria-labelledby="ovt">
@@ -411,7 +398,6 @@ button:disabled{opacity:.6;cursor:wait}
   }
 
   /* ---- pobieranie ---- */
-  function pokazReczne(kod){ $("reczne").style.display="block"; $("rl").href=BAZA+kod+"/state/matches"; }
   var CO_MS=60000, timer=null, bladPod=0;
   function adresDanych(kod){
     return POSREDNIK?POSREDNIK.replace(/\/+$/,"")+"/?event="+encodeURIComponent(kod):BAZA+encodeURIComponent(kod)+"/state/matches";
@@ -439,40 +425,55 @@ button:disabled{opacity:.6;cursor:wait}
     planuj();
     if(biezacy&&$("auto").checked) odswiez(biezacy);     /* po zaznaczeniu od razu świeże dane */
   });
-  $("od").addEventListener("click",function(){ if(biezacy) odswiez(biezacy); });
+  $("od").addEventListener("click",function(){
+    function dane(){ if(biezacy) odswiez(biezacy); }
+    if(NADPIS) return dane();
+    pobierzKonfig().then(function(k){ if(k!==AKT) ustawTurniej(k); else dane(); }).catch(dane);
+  });
   document.addEventListener("visibilitychange",function(){
     if(!document.hidden&&biezacy&&timer) odswiez(biezacy);   /* po powrocie na kartę (przy włączonym auto) od razu świeże dane */
   });
   function wczytaj(kod){
     clearInterval(timer); timer=null; if(biezacy!==kod) zw={}; biezacy=null; $("od").disabled=true;
-    $("reczne").style.display="none"; $("wynik").innerHTML="";
-    $("stan").className=""; $("stan").textContent="Pobieram dane…"; $("ok").disabled=true;
+    document.body.classList.remove("pusty"); $("wynik").innerHTML="";
+    $("stan").className=""; $("stan").textContent="Pobieram dane…";
     pobierz(kod)
       .then(function(j){
+        if(AKT!==kod) return;            /* w międzyczasie ustawiono inny turniej */
+        $("stan").textContent="";
         rysuj(kod,mecze(j));
         biezacy=kod; $("od").disabled=false;
         planuj();
       })
       .catch(function(e){
+        if(AKT!==kod) return;
         $("stan").className="err";
-        $("stan").textContent="Nie udało się pobrać danych turnieju „"+kod+"”. Sprawdź kod albo użyj wklejenia danych poniżej.";
-        pokazReczne(kod);
-      })
-      .then(function(){ $("ok").disabled=false; });
+        $("stan").textContent="Nie udało się pobrać danych turnieju. Spróbuj ponownie za chwilę.";
+      });
   }
 
-  $("f").addEventListener("submit",function(e){
-    e.preventDefault();
-    var kod=kodZ($("link").value);
-    if(!kod){ $("stan").className="err"; $("stan").textContent="Podaj link do turnieju albo jego kod."; return; }
-    try{ history.replaceState(null,"","?event="+encodeURIComponent(kod)); }catch(x){}
-    wczytaj(kod);
-  });
-  $("pokaz").addEventListener("click",function(){
-    var kod=kodZ($("link").value)||"turniej";
-    try{ clearInterval(timer); timer=null; biezacy=null; $("od").disabled=true; rysuj(kod,mecze(JSON.parse($("json").value))); $("reczne").style.display="none"; }
-    catch(e){ $("stan").className="err"; $("stan").textContent="To nie wygląda na dane turnieju (oczekiwany JSON z polami matches_completed / matches_live)."; }
-  });
+  /* ---- który turniej pokazujemy: ustawia go panel (plik turniej.json obok widżetu); ?event=KOD w adresie ma pierwszeństwo (podgląd) ---- */
+  var KONFIG="turniej.json", AKT=null, NADPIS="";
+  function kodOk(t){ t=String(t==null?"":t).trim(); return /^[A-Za-z0-9_\-]{3,64}$/.test(t)?t:""; }
+  function pobierzKonfig(){
+    return fetch(KONFIG+"?t="+Date.now(),{cache:"no-store"}).then(function(r){
+      if(r.status===404) return "";
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      return r.json();
+    }).then(function(j){ return (j&&typeof j==="object")?kodOk(j.event):""; });
+  }
+  function pusty(){
+    clearInterval(timer); timer=null; biezacy=null; OST.d=null; OST.kod=null;
+    document.body.classList.add("pusty"); $("od").disabled=true;
+    $("stan").className=""; $("stan").textContent="";
+    $("wynik").innerHTML='<p class="opis" style="margin:22px 0">Brak aktywnego turnieju.</p>';
+  }
+  function ustawTurniej(kod){
+    if(kod===AKT) return;
+    AKT=kod;
+    if(kod) wczytaj(kod); else pusty();
+  }
+  function sprawdzKonfig(){ return pobierzKonfig().then(ustawTurniej).catch(function(){}); }
 
   /* ---- okno „Najwyższe / Najniższe średnie” (10 rekordów z rozegranych meczów) ---- */
   var OTW=null;
@@ -527,7 +528,13 @@ button:disabled{opacity:.6;cursor:wait}
     if(m2){ F.q=decodeURIComponent(m2[1]).trim(); $("fg").value=F.q; }
   })();
   var q=/[?&]event=([^&]+)/.exec(location.search);
-  if(q){ $("link").value=decodeURIComponent(q[1]); wczytaj(kodZ($("link").value)); }
+  if(q) NADPIS=kodOk(kodZ(decodeURIComponent(q[1])));
+  if(NADPIS) ustawTurniej(NADPIS);
+  else{
+    pobierzKonfig().then(ustawTurniej).catch(function(){ AKT=""; pusty(); $("wynik").innerHTML='<p class="opis" style="margin:22px 0">Nie udało się wczytać ustawień turnieju.</p>'; });
+    /* co 2 minuty (gdy karta jest widoczna) sprawdzamy, czy panel nie wskazał innego turnieju */
+    setInterval(function(){ if(!document.hidden) sprawdzKonfig(); },120000);
+  }
 })();
 </script>
 </body>
