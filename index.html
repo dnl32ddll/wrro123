@@ -93,6 +93,7 @@ body{position:relative}
 #gb{display:none;justify-content:center;margin:18px 0 4px}
 #gb.zd{display:flex}
 body.pusty #gb{display:none!important}
+body:not(.dlugi) #dol,body:not(.dlugi) #gb{display:none!important}
 #gora{padding:5px 10px;font-size:.78rem;background:var(--karta2);color:var(--tekst);border:1px solid var(--linia)}
 .okno{width:100%;max-width:840px;background:var(--karta);border:1px solid var(--linia);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
 .okg{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--linia);font-weight:700;font-size:.9rem;letter-spacing:.06em;text-transform:uppercase}
@@ -616,6 +617,7 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
   function wysokosc(){
     rafW=0;
     var h=Math.ceil(document.body.getBoundingClientRect().height);
+    if(!OTW&&h) document.body.classList.toggle("dlugi",h>=(document.body.classList.contains("dlugi")?1900:2000));   /* „Na górę”/„Na dół” tylko przy długiej liście (ok. 2,5 ekranu); histereza, żeby guziki nie migały */
     if(h&&h!==ostW){ ostW=h; wyslij({lnd:"wys",h:h}); }
   }
   function zglosWys(){ if(!rafW) rafW=requestAnimationFrame(wysokosc); }
@@ -624,11 +626,9 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
     if(e.data.lnd==="pytaj"){ ostW=0; wysokosc(); }
     else if(e.data.lnd==="vp") ustawOkno(e.data);
   });   /* strona nadrzędna (jej skrypt mógł ruszyć później) prosi o wysokość */
-  if(window.parent&&window.parent!==window){
-    if(window.ResizeObserver) new ResizeObserver(zglosWys).observe(document.body);
-    window.addEventListener("load",zglosWys); window.addEventListener("resize",zglosWys);
-    zglosWys();
-  }
+  if(window.ResizeObserver) new ResizeObserver(zglosWys).observe(document.body);
+  window.addEventListener("load",zglosWys); window.addEventListener("resize",zglosWys);
+  zglosWys();
 })();
 </script>
 </body>
