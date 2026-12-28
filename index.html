@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mecze turnieju z DartConnect</title>
 <style>
-:root{--tlo:#0a1a33;--karta:#0f2547;--karta2:#12305a;--linia:#24457a;--tekst:#eef3fb;--tekst2:#9fb3d1;--akcent:#d4a62a;--czerw:#ca1f3b}
+:root{--tlo:#041833;--karta:#0f2547;--karta2:#12305a;--linia:#24457a;--tekst:#eef3fb;--tekst2:#9fb3d1;--akcent:#d4a62a;--czerw:#ca1f3b}
 *{box-sizing:border-box}
 body{margin:0;padding:14px;background:var(--tlo);color:var(--tekst);font:15px/1.35 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 .wrap{max-width:760px;margin:0 auto}
@@ -15,12 +15,16 @@ input[type=text]{flex:1 1 280px;min-width:0;padding:10px 12px;border-radius:8px;
 button{padding:10px 18px;border-radius:8px;border:0;background:var(--akcent);color:#1a1405;font-weight:700;font-size:1rem;cursor:pointer}
 button:disabled{opacity:.6;cursor:wait}
 .pasek{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:12px 0 0}
+#pasek2{margin-top:22px;padding-top:14px;border-top:1px solid var(--linia)}
 #od,.nar{padding:7px 14px;font-size:.9rem;background:var(--karta2);color:var(--tekst);border:1px solid var(--linia)}
+#od{background:#cc1f3c;border-color:#cc1f3c;color:#fff}
+#od:not(:disabled):hover{background:#e0294a;border-color:#e0294a}
+#od:disabled{background:var(--karta2);border-color:var(--linia);color:var(--tekst2);opacity:.7}
 .nar{display:none}
 .pasek.zd .nar{display:inline-block}
 #od:disabled{cursor:not-allowed}
-.pasek label{display:flex;gap:7px;align-items:center;color:var(--tekst2);font-size:.88rem;cursor:pointer}
-.pasek input{accent-color:var(--akcent);width:16px;height:16px;margin:0}
+.pasek label{display:flex;gap:6px;align-items:center;color:var(--tekst2);font-size:.78rem;cursor:pointer}
+.pasek input{accent-color:var(--akcent);width:14px;height:14px;margin:0}
 .opis{color:var(--tekst2);font-size:.8rem;margin:6px 0 0}
 #stan:empty{display:none}
 #stan{margin:14px 0 0;color:var(--tekst2);font-size:.88rem}
@@ -133,6 +137,8 @@ button:disabled{opacity:.6;cursor:wait}
   <div class="pasek" id="pasek">
     <button id="od" type="button" disabled>Odśwież</button>
     <label><input type="checkbox" id="auto"> Autoodświeżanie (co 60 s)</label>
+  </div>
+  <div class="pasek" id="pasek2">
     <button type="button" id="ft" class="nar">Filtr ▾</button>
     <button type="button" id="bh" class="nar">Najwyższe średnie</button>
     <button type="button" id="bl" class="nar">Najniższe średnie</button>
@@ -376,7 +382,7 @@ button:disabled{opacity:.6;cursor:wait}
     var opis=Object.keys(F.kraje).concat(F.q?["„"+F.q+"”"]:[]).join(", ");
     $("ft").textContent="Filtr"+(opis?": "+opis:"")+($("fp").style.display==="block"?" ▴":" ▾");
     $("ft").classList.toggle("on",filtrAktywny());
-    $("pasek").classList.toggle("zd",(d.zak.length+d.live.length)>0);
+    $("pasek2").classList.toggle("zd",(d.zak.length+d.live.length)>0);
   }
   function rysuj(kod,dPelne){
     OST.kod=kod; OST.d=dPelne; budujFiltr(dPelne);
