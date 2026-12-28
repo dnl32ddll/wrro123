@@ -29,6 +29,19 @@ button:disabled{opacity:.6;cursor:wait}
 .dzial{margin:38px 0 -4px;padding-top:12px;border-top:2px solid var(--akcent);font-size:1.05rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:baseline}
 .tur{margin:30px 0 -6px;padding:0 2px;font-size:.98rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--akcent);display:flex;justify-content:space-between;align-items:baseline}
 .tur span{color:var(--tekst2);font-size:.78rem;font-weight:400;letter-spacing:0;text-transform:none}
+#filtr{margin-top:12px;display:none}
+#ft{padding:7px 14px;font-size:.9rem;background:var(--karta2);color:var(--tekst);border:1px solid var(--linia)}
+#ft.on{border-color:var(--akcent);color:var(--akcent)}
+#fp{display:none;margin-top:10px;padding:12px;border:1px solid var(--linia);border-radius:8px;background:var(--karta)}
+#chips{display:flex;flex-wrap:wrap;gap:6px;max-height:170px;overflow:auto}
+.chip{display:flex;align-items:center;gap:6px;padding:4px 10px;font-size:.8rem;font-weight:400;border-radius:999px;background:var(--tlo);color:var(--tekst);border:1px solid var(--linia)}
+.chip.on{background:var(--akcent);color:#1a1405;border-color:var(--akcent);font-weight:700}
+.chip small{opacity:.7;font-size:.72rem}
+.chip img{width:16px;height:11px;border-radius:2px;object-fit:cover}
+.fr{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+#fg{flex:1 1 180px;padding:8px 10px;font-size:.9rem}
+#fc{padding:7px 12px;font-size:.85rem;background:var(--karta2);color:var(--tekst);border:1px solid var(--linia)}
+.gr .mj .n{color:#ffd978}
 .nag{cursor:pointer;user-select:none}
 .nag:focus-visible{outline:2px solid var(--akcent);outline-offset:3px}
 .nag span::after{content:" ▾";color:var(--akcent)}
@@ -69,6 +82,13 @@ button:disabled{opacity:.6;cursor:wait}
   <div class="pasek">
     <button id="od" type="button" disabled>Odśwież</button>
     <label><input type="checkbox" id="auto"> Autoodświeżanie (co 60 s)</label>
+  </div>
+  <div id="filtr">
+    <button type="button" id="ft">Filtr ▾</button>
+    <div id="fp">
+      <div id="chips"></div>
+      <div class="fr"><input type="text" id="fg" placeholder="Szukaj gracza…" autocomplete="off" spellcheck="false"><button type="button" id="fc">Wyczyść filtr</button></div>
+    </div>
   </div>
   <div id="stan"></div>
   <div id="reczne">
@@ -129,12 +149,23 @@ button:disabled{opacity:.6;cursor:wait}
 
   /* ---- HTML meczu ---- */
   function zaplanowany(m){ return m.ms==null||String(m.ms).trim()===""; }   /* na liście „live”, ale bez wyniku = jeszcze nie ruszył */
+  /* ---- filtr: kraje (kod DartConnect) i/lub fragment nazwiska gracza ---- */
+  var F={kraje:{},q:""}, OST={kod:null,d:null,dop:""};
+  function bezDiakr(t){ return String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); }
+  function filtrAktywny(){ return Object.keys(F.kraje).length>0||F.q!==""; }
+  function graczPasuje(n,k){
+    if(!filtrAktywny()) return false;
+    if(Object.keys(F.kraje).length&&!F.kraje[String(k||"").toUpperCase()]) return false;
+    if(F.q!==""&&bezDiakr(n+" "+imie(n)).indexOf(bezDiakr(F.q))<0) return false;
+    return true;
+  }
+  function meczPasuje(m){ return !filtrAktywny()||graczPasuje(m.hcf||m.hc,m.hic)||graczPasuje(m.acf||m.ac,m.aic); }
   function wiersz(m,live,et){
     var soon=live&&zaplanowany(m);
     var w=soon?{a:null,b:null,wo:false}:wynik(m), wa=!w.wo&&w.a>w.b, wb=!w.wo&&w.b>w.a;
     function gr(n,k,s,wyg,prz,pkt){
       var f=flaga(k);
-      return '<div class="'+(wyg?"w":(prz?"p":""))+'">'+(f?'<img class="fl" src="'+f+'" alt="" loading="lazy">':'<span class="fl"></span>')
+      return '<div class="'+(wyg?"w":(prz?"p":""))+(graczPasuje(n,k)?" mj":"")+'">'+(f?'<img class="fl" src="'+f+'" alt="" loading="lazy">':'<span class="fl"></span>')
         +'<span class="n">'+esc(imie(n))+'</span><span class="sr">'+(s?"śr. "+s:"")+'</span><span class="wyn">'+(pkt==null?"":pkt)+'</span></div>';
     }
     var h='<div class="mecz"><div class="gr">'
@@ -246,7 +277,30 @@ button:disabled{opacity:.6;cursor:wait}
     var n=e.target.closest&&e.target.closest(".nag");
     if(n&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); przelacz(n); }
   });
-  function rysuj(kod,d){
+  var NAZWY_KRAJOW={ZE:"Anglia",ZS:"Szkocja",WL:"Walia",ZU:"Irlandia Płn.",GB:"Wielka Brytania"};
+  function nazwaKraju(k){
+    if(NAZWY_KRAJOW[k]) return NAZWY_KRAJOW[k];
+    try{ return new Intl.DisplayNames(["pl"],{type:"region"}).of(k)||k; }catch(x){ return k; }
+  }
+  function budujFiltr(d){
+    var licz={};
+    d.zak.concat(d.live).forEach(function(m){
+      var u={}; [m.hic,m.aic].forEach(function(k){ k=String(k||"").toUpperCase(); if(k&&!u[k]){ u[k]=1; licz[k]=(licz[k]||0)+1; } });
+    });
+    Object.keys(F.kraje).forEach(function(k){ if(!(k in licz)) licz[k]=0; });
+    var ks=Object.keys(licz).sort(function(a,b){ return (licz[b]-licz[a])||a.localeCompare(b); });
+    $("chips").innerHTML=ks.map(function(k){
+      var f=flaga(k);
+      return '<button type="button" class="chip'+(F.kraje[k]?' on':'')+'" data-k="'+esc(k)+'">'+(f?'<img src="'+f+'" alt="">':'')+esc(nazwaKraju(k))+' <small>'+licz[k]+'</small></button>';
+    }).join("");
+    var opis=Object.keys(F.kraje).concat(F.q?["„"+F.q+"”"]:[]).join(", ");
+    $("ft").textContent="Filtr"+(opis?": "+opis:"")+($("fp").style.display==="block"?" ▴":" ▾");
+    $("ft").className=filtrAktywny()?"on":"";
+    $("filtr").style.display=(d.zak.length+d.live.length)?"block":"none";
+  }
+  function rysuj(kod,dPelne){
+    OST.kod=kod; OST.d=dPelne; budujFiltr(dPelne);
+    var d={zak:dPelne.zak.filter(meczPasuje),live:dPelne.live.filter(meczPasuje)};
     var gra=d.live.filter(function(m){return !zaplanowany(m)}), wkr=d.live.filter(zaplanowany), h="";
     /* kolejność: „Na żywo” (jedna sekcja), „Wkrótce” (jedna sekcja), potem rozegrane:
        rundy od finału w dół, grupy A–Z, reszta; wewnątrz rundy/grupy rosnąco po numerze meczu */
@@ -259,13 +313,14 @@ button:disabled{opacity:.6;cursor:wait}
         if(!l.length) return;
         var Z=sekcje(l,"","",false), blokiEl=Z.rundy()+Z.grupy()+Z.inne();
         if(EL.length>1){
-          tr+=zwin("tur:"+e,"tur",esc(e||"Pozostałe"),l.length,blokiEl,true);   /* przy wielu turniejach startują zwinięte */
+          tr+=zwin("tur:"+e,"tur",esc(e||"Pozostałe"),l.length,blokiEl,!filtrAktywny());   /* przy wielu turniejach startują zwinięte */
         } else tr+=blokiEl;
       });
       h+=zwin("zak","dzial","Zakończone",d.zak.length,tr);
     }
-    $("wynik").innerHTML=h||'<p class="opis">Turniej nie ma jeszcze żadnych meczów.</p>';
-    $("stan").className=""; $("stan").textContent=kod+" · "+d.zak.length+" zakończonych, "+gra.length+" na żywo"+(wkr.length?", "+wkr.length+" wkrótce":"");
+    $("wynik").innerHTML=h||('<p class="opis">'+(filtrAktywny()?"Brak meczów dla wybranego filtra.":"Turniej nie ma jeszcze żadnych meczów.")+'</p>');
+    $("stan").className=""; $("stan").textContent=kod+" · "+d.zak.length+" zakończonych, "+gra.length+" na żywo"+(wkr.length?", "+wkr.length+" wkrótce":"")
+      +(filtrAktywny()?" · filtr: "+(d.zak.length+d.live.length)+" z "+(dPelne.zak.length+dPelne.live.length)+" meczów":"");
   }
 
   /* ---- pobieranie ---- */
@@ -280,7 +335,7 @@ button:disabled{opacity:.6;cursor:wait}
       .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); });
   }
   var biezacy=null;
-  function dopisek(){ return " · odświeżono "+godz()+($("auto").checked?" (auto co "+(CO_MS/1000)+" s)":""); }
+  function dopisek(){ OST.dop=" · odświeżono "+godz()+($("auto").checked?" (auto co "+(CO_MS/1000)+" s)":""); return OST.dop; }
   function odswiez(kod){
     $("od").disabled=true;
     return pobierz(kod).then(function(j){
@@ -332,10 +387,27 @@ button:disabled{opacity:.6;cursor:wait}
   });
   $("pokaz").addEventListener("click",function(){
     var kod=kodZ($("link").value)||"turniej";
-    try{ clearInterval(timer); timer=null; biezacy=null; $("od").disabled=true; rysuj(kod,mecze(JSON.parse($("json").value))); $("reczne").style.display="none"; }
+    try{ OST.dop=""; clearInterval(timer); timer=null; biezacy=null; $("od").disabled=true; rysuj(kod,mecze(JSON.parse($("json").value))); $("reczne").style.display="none"; }
     catch(e){ $("stan").className="err"; $("stan").textContent="To nie wygląda na dane turnieju (oczekiwany JSON z polami matches_completed / matches_live)."; }
   });
 
+  function przerysuj(){ if(OST.d){ rysuj(OST.kod,OST.d); $("stan").textContent+=OST.dop; } }
+  $("ft").addEventListener("click",function(){
+    var o=$("fp").style.display!=="block"; $("fp").style.display=o?"block":"none"; if(OST.d) budujFiltr(OST.d);
+  });
+  $("chips").addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest(".chip"); if(!b) return;
+    var k=b.getAttribute("data-k"); if(F.kraje[k]) delete F.kraje[k]; else F.kraje[k]=true;
+    przerysuj();
+  });
+  $("fg").addEventListener("input",function(){ F.q=this.value.trim(); przerysuj(); });
+  $("fc").addEventListener("click",function(){ F.kraje={}; F.q=""; $("fg").value=""; przerysuj(); });
+  /* ustawienie filtra z adresu, np. ?event=KOD&kraje=IE,PL&gracz=tobin */
+  (function(){
+    var m1=/[?&]kraje=([^&]*)/.exec(location.search), m2=/[?&]gracz=([^&]*)/.exec(location.search);
+    if(m1) decodeURIComponent(m1[1]).split(",").forEach(function(k){ k=k.trim().toUpperCase(); if(k) F.kraje[k]=true; });
+    if(m2){ F.q=decodeURIComponent(m2[1]).trim(); $("fg").value=F.q; }
+  })();
   var q=/[?&]event=([^&]+)/.exec(location.search);
   if(q){ $("link").value=decodeURIComponent(q[1]); wczytaj(kodZ($("link").value)); }
 })();
