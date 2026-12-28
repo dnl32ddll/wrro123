@@ -72,6 +72,7 @@ button:disabled{opacity:.6;cursor:wait}
 .bn{flex:none;align-self:center;min-width:26px;font-size:.72rem;font-weight:300;letter-spacing:.02em;color:#c9d6ee}
 .bn:empty{display:none}
 .zbn .bn:empty{display:block}   /* gdy turniej podaje tarcze, wszystkie wiersze mają tę samą szerokość kolumny */
+.prr{display:flex;align-items:center;justify-content:flex-end;gap:8px}
 .st{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;box-sizing:border-box;border-radius:50%;border:1px solid #264b7e;color:#6d9be3;text-decoration:none}
 .st svg{width:14px;height:14px}
 .st:hover,.st:focus-visible{border-color:#6d9be3;background:rgba(109,155,227,.14);outline:none}
@@ -95,8 +96,8 @@ button:disabled{opacity:.6;cursor:wait}
   .rz .vs{color:var(--tekst2);font-size:.85rem}
   .mecz{padding:10px 14px;align-items:center}
   .pr:empty{display:block}
-  .pr{flex:0 0 104px}
-  .bn,.bn:empty{display:block;flex:0 0 104px;font-size:.8rem}   /* lewa kolumna (tarcza) tej samej szerokości co prawa ze znacznikami, żeby wynik był dokładnie na środku */
+  .pr{flex:0 0 128px}
+  .bn,.bn:empty{display:block;flex:0 0 128px;font-size:.8rem}   /* lewa kolumna (tarcza) tej samej szerokości co prawa ze znacznikami, żeby wynik był dokładnie na środku */
 }
 </style>
 </head>
@@ -157,7 +158,7 @@ button:disabled{opacity:.6;cursor:wait}
   function rundaT(r){ var m=/^T(\d+)$/.exec(String(r||"")); return m?+m[1]:0; }
 
   /* ---- zawodnik / flaga / wynik ---- */
-  var RECAP="https://recap.dartconnect.com/matches/";
+  var RECAP="https://recap.dartconnect.com/matches/", LIVE="https://tv.dartconnect.com/live/";
   var KRAJE={ZE:"gb-eng",ZS:"gb-sct",WL:"gb-wls",ZU:"gb-nir",GB:"gb"};
   function flaga(k){
     k=String(k||"").toUpperCase(); if(!k) return "";
@@ -215,14 +216,18 @@ button:disabled{opacity:.6;cursor:wait}
       +gr(m.hcf||m.hc,m.hic,sr(m.hp5),wa,wb,w.a)
       +gr(m.acf||m.ac,m.aic,sr(m.ap5),wb,wa,w.b)+'</div>'
       +'<div class="rz">'+zaw(m.hcf||m.hc,m.hic,sr(m.hp5),wa,wb)+'<div class="sc">'+wynikTxt+'</div>'+zaw(m.acf||m.ac,m.aic,sr(m.ap5),wb,wa)+'</div>';
-    var pr="";
+    var pr="", rz2="";
     if(et) pr+='<span class="et">'+esc(et)+'</span>';
-    if(w.wo) pr+='<span class="wo">w/o</span>';
-    if(!live&&m.mi!=null&&String(m.mi).trim()!=="")   /* zakończony mecz: ikona statystyk -> podsumowanie meczu w nowej karcie */
-      pr+='<a class="st" href="'+RECAP+encodeURIComponent(String(m.mi).trim())+'" target="_blank" rel="noopener noreferrer" title="Statystyki meczu" aria-label="Statystyki meczu">'
-        +'<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="3" y="12" width="4.5" height="9" rx="1"/><rect x="9.75" y="4" width="4.5" height="17" rx="1"/><rect x="16.5" y="8" width="4.5" height="13" rx="1"/></svg></a>';
-    if(soon) pr+='<span class="sk">wkrótce</span>';
-    else if(live) pr+='<span class="lv">● na żywo</span>';
+    if(w.wo) rz2+='<span class="wo">w/o</span>';
+    if(soon) rz2+='<span class="sk">wkrótce</span>';
+    var IK={st:'<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="3" y="12" width="4.5" height="9" rx="1"/><rect x="9.75" y="4" width="4.5" height="17" rx="1"/><rect x="16.5" y="8" width="4.5" height="13" rx="1"/></svg>',
+            pl:'<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>'};
+    function ikona(href,tytul,svg){ return '<a class="st" href="'+href+'" target="_blank" rel="noopener noreferrer" title="'+tytul+'" aria-label="'+tytul+'">'+svg+'</a>'; }
+    if(!live&&m.mi!=null&&String(m.mi).trim()!=="")   /* zakończony mecz: statystyki (podsumowanie meczu) w nowej karcie */
+      rz2+=ikona(RECAP+encodeURIComponent(String(m.mi).trim()),"Statystyki meczu",IK.st);
+    if(live&&!soon&&OST.kod&&/^[A-Za-z0-9]+$/.test(String(m.sk==null?"":m.sk).trim()))   /* mecz na żywo: podgląd na żywo, np. /live/mhz2u/M/KOD_TURNIEJU */
+      rz2+=ikona(LIVE+encodeURIComponent(String(m.sk).trim().toLowerCase())+"/M/"+encodeURIComponent(OST.kod),"Oglądaj na żywo",IK.pl);
+    if(rz2) pr+='<div class="prr">'+rz2+'</div>';
     h+='<div class="pr">'+pr+'</div>';
     return h+'</div>';
   }
