@@ -233,7 +233,7 @@ button:disabled{opacity:.6;cursor:wait}
   }
   function blok(tytul,lista_,klasa,live,etykiety){
     if(!lista_.length) return "";
-    return '<div class="runda '+(klasa||"")+'"><h2>'+esc(tytul)+'<span>'+lista_.length+' '+(lista_.length===1?"mecz":"meczów")+'</span></h2>'
+    return '<div class="runda '+(klasa||"")+'"><h2>'+esc(tytul)+(klasa?'<span>'+lista_.length+' '+(lista_.length===1?"mecz":"meczów")+'</span>':"")+'</h2>'   /* licznik tylko w sekcjach live/soon */
       +lista_.map(function(m){return wiersz(m,live,etykiety?etykietaMeczu(m):"")}).join("")+'</div>';
   }
   function poId(a,b){ return (+a.i||0)-(+b.i||0); }
