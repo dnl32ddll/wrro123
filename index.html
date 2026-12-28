@@ -26,6 +26,8 @@ button:disabled{opacity:.6;cursor:wait}
 #reczne textarea{width:100%;height:110px;margin:8px 0;padding:8px;border-radius:6px;border:1px solid var(--linia);background:var(--tlo);color:var(--tekst);font:12px monospace}
 #reczne a{color:var(--akcent)}
 .runda{margin-top:18px}
+.dzial{margin:38px 0 -4px;padding-top:12px;border-top:2px solid var(--akcent);font-size:1.05rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:baseline}
+.dzial span{color:var(--tekst2);font-size:.8rem;font-weight:400;letter-spacing:0;text-transform:none}
 .runda h2{margin:0;padding:8px 12px;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;background:var(--karta2);border:1px solid var(--linia);border-radius:8px 8px 0 0;display:flex;justify-content:space-between}
 .runda h2 span{color:var(--tekst2);font-weight:400;text-transform:none;letter-spacing:0}
 .runda.live h2{background:var(--czerw)}
@@ -216,6 +218,7 @@ button:disabled{opacity:.6;cursor:wait}
        rundy od finału w dół, grupy A–Z, reszta; wewnątrz rundy/grupy rosnąco po numerze meczu */
     h+=sekcjaJedna(gra,"Na żywo","live")+sekcjaJedna(wkr,"Wkrótce","soon");
     var Z=sekcje(d.zak,"","",false);
+    if(d.zak.length) h+='<div class="dzial">Zakończone<span>'+d.zak.length+' '+(d.zak.length===1?"mecz":"meczów")+'</span></div>';
     h+=Z.rundy()+Z.grupy()+Z.inne();
     $("wynik").innerHTML=h||'<p class="opis">Turniej nie ma jeszcze żadnych meczów.</p>';
     $("stan").className=""; $("stan").textContent=kod+" · "+d.zak.length+" zakończonych, "+gra.length+" na żywo"+(wkr.length?", "+wkr.length+" wkrótce":"");
