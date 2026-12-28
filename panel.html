@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Panel</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:#eef0f3;color:#1c2434;font-size:14px}
+header{background:#0b2a5b;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:1.1rem;margin:0;flex:1}
+button{font:inherit;cursor:pointer;border:1px solid #9aa3b2;background:#fff;border-radius:6px;padding:6px 12px;color:#1c2434}
+button:hover{background:#e6ebf5}
+button:disabled{opacity:.55;cursor:wait}
+button.glowny{background:#2563eb;color:#fff;border-color:#2563eb}
+button.glowny:hover{background:#1d4fc0}
+#b-wylacz{background:#c62828;color:#fff;border-color:#c62828;font-weight:700}
+#b-wylacz:hover{background:#a31f1f}
+input{font:inherit;border:1px solid #b6bcc8;border-radius:5px;padding:6px 8px;background:#fff;min-width:0;color:#1c2434}
+input::placeholder{color:#a3aab8}
+input:focus{outline:2px solid #2563eb55;border-color:#2563eb}
+#status{padding:8px 16px;font-weight:600;display:none}
+#status.ok{display:block;background:#e3f4e6;color:#14632b}
+#status.err{display:block;background:#fde7e5;color:#b3261e}
+#status.info{display:block;background:#e6edfb;color:#1d3f91}
+details{background:#fff;border-bottom:1px solid #d5d9e0;padding:8px 16px}
+summary{cursor:pointer;font-weight:600}
+.ustaw{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 12px;margin-top:10px}
+.ustaw label{display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:#5b6475}
+.ustaw label.cala{grid-column:1/-1}
+.app{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:14px 16px;max-width:1500px;margin:0 auto}
+@media(min-width:1000px){.app{grid-template-columns:minmax(0,420px) minmax(0,1fr)}}
+.karta{background:#fff;border:1px solid #d5d9e0;border-radius:8px;padding:14px}
+.karta h2{margin:0 0 10px;font-size:1rem}
+.wiersz{display:flex;gap:8px;flex-wrap:wrap}
+.wiersz input{flex:1 1 220px}
+.opis{font-size:.78rem;color:#6b7385;margin:6px 0 0}
+.info{margin-top:12px;padding:10px 12px;border-radius:6px;background:#f4f6fa;border:1px solid #e1e5ec;font-size:.85rem;line-height:1.5}
+.info b{color:#0b2a5b}
+.info .zle{color:#b3261e}
+.info .ok{color:#14632b}
+code,.kod{font-family:Consolas,monospace;background:#eef0f3;border-radius:4px;padding:1px 5px}
+textarea{width:100%;height:92px;font-family:Consolas,monospace;font-size:.78rem;border:1px solid #b6bcc8;border-radius:5px;padding:6px;margin-top:6px}
+iframe{width:100%;border:0;display:block;background:#041833;border-radius:8px;height:760px}
+#brama{position:fixed;inset:0;z-index:99;background:#fff;display:flex;align-items:center;justify-content:center}
+#brama input{width:140px;border:0;border-bottom:1px solid #e3e3e3;border-radius:0;background:transparent;text-align:center;outline:none;padding:4px;color:#1c2434}
+#brama input:focus{outline:none;border-bottom-color:#cfcfcf}
+body.zablokowany>*:not(#brama):not(script){display:none}
+</style>
+</head>
+<body class="zablokowany">
+<div id="brama"><form id="brama-f" autocomplete="off"><input id="brama-h" type="password" aria-label=" " autofocus></form></div>
+<header>
+  <h1>Panel turnieju</h1>
+  <button id="b-publikuj" class="glowny" title="Zapisuje wybrany turniej w pliku na GitHubie – widżet na stronie przełączy się na niego">Aktualizuj stronę</button>
+  <button id="b-wylacz" title="Widżet na stronie pokaże „Brak aktywnego turnieju”">Wyłącz turniej</button>
+</header>
+<div id="status"></div>
+
+<details id="ustawienia">
+  <summary>Ustawienia publikacji i wczytywania</summary>
+  <div class="ustaw">
+    <label>Repozytorium (konto/nazwa)<input id="u-repo" placeholder="dnl32ddll/wrro123"></label>
+    <label>Gałąź<input id="u-galaz" placeholder="main"></label>
+    <label>Ścieżka pliku z ustawieniem turnieju<input id="u-sciezka" placeholder="turniej.json"></label>
+    <label>Plik widżetu (do podglądu)<input id="u-widzet" placeholder="index.html"></label>
+    <label class="cala">Adres pośrednika (Cloudflare Worker) – do sprawdzania kodu turnieju<input id="u-posr" placeholder="https://….workers.dev"></label>
+    <label class="cala">Token GitHub (tylko do zapisu; zostaje w tej przeglądarce)
+      <input id="u-token" type="password" placeholder="github_pat_…" autocomplete="off"></label>
+    <label class="cala" style="flex-direction:row;align-items:center;gap:6px"><input id="u-zapam" type="checkbox"> Zapamiętaj token w tej przeglądarce</label>
+  </div>
+  <div style="padding:10px 0 2px"><button id="b-z-github">Wczytaj aktualne ustawienie</button></div>
+</details>
+
+<div class="app">
+  <div>
+    <div class="karta">
+      <h2>Turniej wyświetlany na stronie</h2>
+      <div class="wiersz">
+        <input id="kod" placeholder="Wklej link z DartConnecta albo sam kod turnieju" autocomplete="off" spellcheck="false">
+        <button id="b-sprawdz">Sprawdź i pokaż podgląd</button>
+      </div>
+      <p class="opis">Np. <span class="kod">https://tv.dartconnect.com/event/pdcpc26e29/matches</span> albo <span class="kod">pdcpc26e29</span>. Niczego nie publikuje – to tylko sprawdzenie i podgląd.</p>
+      <div class="info" id="i-wybrany">Nie wybrano jeszcze turnieju.</div>
+      <div class="info" id="i-opub">Na stronie: <b>–</b> (kliknij „Wczytaj aktualne ustawienie”, żeby sprawdzić).</div>
+    </div>
+    <div class="karta" style="margin-top:14px">
+      <h2>Kod do wstawienia na stronę</h2>
+      <p class="opis" style="margin-top:0">Wstawiasz go raz. Zmiana turnieju w panelu nie wymaga zmiany tego kodu.</p>
+      <textarea id="iframe-kod" readonly></textarea>
+    </div>
+  </div>
+  <div class="karta">
+    <h2>Podgląd widżetu</h2>
+    <iframe id="pod" title="Podgląd widżetu"></iframe>
+    <p class="opis" id="pod-info"></p>
+  </div>
+</div>
+
+<script>
+var $=function(s){return document.querySelector(s)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function status(txt,kl){var s=$("#status");s.className=kl;s.textContent=txt;if(kl==="ok")setTimeout(function(){if(s.textContent===txt)s.className=""},7000)}
+
+/* ---------- ustawienia ---------- */
+var LSU="lnd-turniej-ustawienia-v1";
+var U={repo:"dnl32ddll/wrro123",galaz:"main",sciezka:"turniej.json",widzet:"index.html",posr:"https://fragrant-bush-37b9.dnl32ddll.workers.dev",token:"",zapam:false};
+function wczytajU(){try{Object.assign(U,JSON.parse(localStorage.getItem(LSU)||"{}"))}catch(e){}
+  $("#u-repo").value=U.repo;$("#u-galaz").value=U.galaz;$("#u-sciezka").value=U.sciezka;$("#u-widzet").value=U.widzet;$("#u-posr").value=U.posr;$("#u-token").value=U.token;$("#u-zapam").checked=U.zapam}
+function czytajU(){
+  U.repo=$("#u-repo").value.trim();U.galaz=$("#u-galaz").value.trim()||"main";U.sciezka=$("#u-sciezka").value.trim()||"turniej.json";
+  U.widzet=$("#u-widzet").value.trim()||"index.html";U.posr=$("#u-posr").value.trim().replace(/\/+$/,"");U.token=$("#u-token").value.trim();U.zapam=$("#u-zapam").checked;
+  var kop=Object.assign({},U); if(!U.zapam) kop.token="";
+  try{localStorage.setItem(LSU,JSON.stringify(kop))}catch(e){}
+}
+document.querySelectorAll(".ustaw input").forEach(function(i){i.addEventListener("change",function(){czytajU();ustawPodglad();ustawKodIframe()})});
+function repoOk(){return /^[^/\s]+\/[^/\s]+$/.test(U.repo)}
+
+/* ---------- kod turnieju ---------- */
+function kodZ(t){
+  t=String(t||"").trim(); if(!t) return "";
+  var m=/\/event\/([^\/?#\s]+)/i.exec(t); if(m) t=m[1];
+  return /^[A-Za-z0-9_\-]{3,64}$/.test(t)?t:"";
+}
+var wybrany="";      /* kod wpisany w panelu */
+var opublikowany=null; /* kod z pliku na GitHubie (null = jeszcze nie wczytano) */
+
+/* ---------- podgląd i kod iframe ---------- */
+function ustawPodglad(){
+  var f=$("#pod"), u=U.widzet+(wybrany?"?event="+encodeURIComponent(wybrany):"");
+  if(!wybrany){ f.removeAttribute("src"); $("#pod-info").textContent="Po wybraniu turnieju pojawi się tu podgląd widżetu (plik „"+U.widzet+"” z tego samego folderu co panel)."; return }
+  if(f.getAttribute("src")!==u) f.setAttribute("src",u);
+  $("#pod-info").textContent="Podgląd pokazuje turniej „"+wybrany+"” (plik „"+U.widzet+"”). Na stronie turniej zmieni się dopiero po „Aktualizuj stronę”.";
+}
+function ustawKodIframe(){
+  var p=U.repo.split("/"), url="";
+  if(p.length===2&&p[0]&&p[1]){
+    var host=p[0].toLowerCase()+".github.io", rep=p[1];
+    url="https://"+host+"/"+(rep.toLowerCase()===host?"":rep+"/")+(U.widzet==="index.html"?"":U.widzet);
+  }
+  $("#iframe-kod").value=url?'<iframe src="'+url+'" style="width:100%;height:900px;border:0" loading="lazy" title="Mecze turnieju"></iframe>':"Uzupełnij repozytorium w ustawieniach.";
+}
+
+/* ---------- sprawdzanie kodu (dane z DartConnecta przez pośrednika) ---------- */
+function lista(x){ if(!x) return []; if(Array.isArray(x)) return x; return Array.isArray(x.data)?x.data:[]; }
+function podsumuj(j){
+  var s=(j&&j.states&&typeof j.states==="object")?j.states:j||{}, zak=lista(s.matches_completed), live=lista(s.matches_live), el={};
+  zak.concat(live).forEach(function(m){ var e=String(m.el==null?"":m.el).trim()||"(bez nazwy)"; el[e]=(el[e]||0)+1 });
+  return {zak:zak.length,live:live.length,el:el};
+}
+function pokazWybrany(html){ $("#i-wybrany").innerHTML=html }
+$("#b-sprawdz").onclick=function(){
+  czytajU();
+  var kod=kodZ($("#kod").value);
+  if(!kod){ wybrany=""; ustawPodglad(); return pokazWybrany('<span class="zle">Podaj link do turnieju z DartConnecta albo jego kod (litery, cyfry, „_” i „-”).</span>') }
+  wybrany=kod; ustawPodglad();
+  if(!/^https?:\/\//.test(U.posr)) return pokazWybrany('Wybrano: <b>'+esc(kod)+'</b>. Nie sprawdzono danych, bo w ustawieniach brak adresu pośrednika.');
+  pokazWybrany('Sprawdzam <b>'+esc(kod)+'</b>…');
+  fetch(U.posr+"/?event="+encodeURIComponent(kod),{cache:"no-store"})
+   .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json() })
+   .then(function(j){
+     var p=podsumuj(j), nazwy=Object.keys(p.el);
+     if(!p.zak&&!p.live) return pokazWybrany('Wybrano: <b>'+esc(kod)+'</b>. <span class="zle">DartConnect nie zwrócił żadnych meczów dla tego kodu</span> (turniej mógł jeszcze nie ruszyć albo kod jest błędny).');
+     pokazWybrany('Wybrano: <b>'+esc(kod)+'</b> <span class="ok">✔ są dane</span><br>Mecze zakończone: <b>'+p.zak+'</b>, na żywo lub zaplanowane: <b>'+p.live+'</b>'
+       +(nazwy.length?'<br>Turnieje w evencie: '+nazwy.map(function(n){return esc(n)+' ('+p.el[n]+')'}).join(", "):""));
+   })
+   .catch(function(e){ pokazWybrany('Wybrano: <b>'+esc(kod)+'</b>. <span class="zle">Nie udało się pobrać danych (</span>'+esc(e.message||"błąd")+'<span class="zle">). Sprawdź kod i adres pośrednika w ustawieniach.</span>') });
+};
+$("#kod").addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); $("#b-sprawdz").click() } });
+
+/* ---------- GitHub ---------- */
+function b64dec(t){return decodeURIComponent(escape(atob(t.replace(/\n/g,""))))}
+function b64enc(t){return btoa(unescape(encodeURIComponent(t)))}
+function naglGH(){var h={"Accept":"application/vnd.github+json"}; if(U.token)h["Authorization"]="Bearer "+U.token; return h}
+function urlGH(){return "https://api.github.com/repos/"+U.repo+"/contents/"+U.sciezka.split("/").map(encodeURIComponent).join("/")}
+function bladGH(r){
+  if(r.status===401||r.status===403) return "GitHub odrzucił dostęp (kod "+r.status+"). Sprawdź token i jego uprawnienia (Contents: Read and write) oraz to, czy token dotyczy tego repozytorium.";
+  if(r.status===404) return "Nie znaleziono repozytorium lub pliku (404). Sprawdź nazwę repozytorium, gałąź i ścieżkę.";
+  if(r.status===409||r.status===422) return "GitHub odrzucił zapis ("+r.status+"). Wczytaj aktualne ustawienie i spróbuj ponownie.";
+  return "Błąd GitHuba: "+r.status;
+}
+function pokazOpublikowany(o){
+  if(o===null) return;
+  $("#i-opub").innerHTML=o.event?'Na stronie: <b>'+esc(o.event)+'</b>'+(o.zmieniono?' <span style="color:#6b7385">(ustawiono '+esc(new Date(o.zmieniono).toLocaleString("pl-PL"))+')</span>':""):'Na stronie: <b>brak aktywnego turnieju</b>';
+}
+function parsujUstawienie(tekst){
+  try{ var j=JSON.parse(tekst); return {event:kodZ(j&&j.event),zmieniono:j&&j.zmieniono||""} }catch(e){ return {event:"",zmieniono:""} }
+}
+$("#b-z-github").onclick=function(){
+  czytajU(); if(!repoOk()) return status("Wpisz repozytorium w ustawieniach, np. konto/nazwa.","err");
+  status("Wczytuję z GitHuba…","info");
+  fetch(urlGH()+"?ref="+encodeURIComponent(U.galaz),{headers:naglGH(),cache:"no-store"})
+   .then(function(r){ if(r.status===404) return null; if(!r.ok) throw new Error(bladGH(r)); return r.json() })
+   .then(function(o){
+     if(!o){ opublikowany=""; pokazOpublikowany({event:""}); return status("Na GitHubie nie ma jeszcze pliku „"+U.sciezka+"” – powstanie przy pierwszym „Aktualizuj stronę”.","info") }
+     var u=parsujUstawienie(b64dec(o.content)); opublikowany=u.event; pokazOpublikowany(u);
+     if(u.event&&!$("#kod").value){ $("#kod").value=u.event; $("#b-sprawdz").click() }
+     status(u.event?"Wczytano aktualne ustawienie: "+u.event+".":"Wczytano: na stronie nie ma aktywnego turnieju.","ok");
+   })
+   .catch(function(e){status(e.message||"Nie udało się wczytać.","err")});
+};
+function zapiszUstawienie(kod,komunikat){
+  czytajU();
+  if(!repoOk()) return status("Wpisz repozytorium w ustawieniach, np. konto/nazwa.","err");
+  if(!U.token) return status("Wklej token GitHub w ustawieniach.","err");
+  var u={event:kod,zmieniono:new Date().toISOString()}, tresc=JSON.stringify(u,null,2)+"\n";
+  status("Publikuję…","info"); $("#b-publikuj").disabled=true; $("#b-wylacz").disabled=true;
+  fetch(urlGH()+"?ref="+encodeURIComponent(U.galaz),{headers:naglGH(),cache:"no-store"})
+   .then(function(r){ if(r.status===404) return {}; if(!r.ok) throw new Error(bladGH(r)); return r.json() })
+   .then(function(o){
+     var body={message:(kod?"Turniej na stronie: "+kod:"Turniej wyłączony")+" (panel)",content:b64enc(tresc),branch:U.galaz}; if(o.sha) body.sha=o.sha;
+     return fetch(urlGH(),{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},naglGH()),body:JSON.stringify(body)});
+   })
+   .then(function(r){ if(!r.ok) throw new Error(bladGH(r)); return r.json() })
+   .then(function(){ opublikowany=kod; pokazOpublikowany(u); status(komunikat+" Widżet na stronie przełączy się w ciągu około 1–4 minut (GitHub Pages + odświeżanie widżetu).","ok") })
+   .catch(function(e){status(e.message||"Nie udało się opublikować.","err")})
+   .then(function(){ $("#b-publikuj").disabled=false; $("#b-wylacz").disabled=false });
+}
+$("#b-publikuj").onclick=function(){
+  var kod=wybrany||kodZ($("#kod").value);
+  if(!kod) return status("Najpierw wpisz link albo kod turnieju i kliknij „Sprawdź i pokaż podgląd”.","err");
+  if(kod!==wybrany){ wybrany=kod; ustawPodglad() }
+  zapiszUstawienie(kod,"Opublikowano: na stronie pojawi się turniej „"+kod+"”.");
+};
+$("#b-wylacz").onclick=function(){
+  if(!confirm("Wyłączyć turniej na stronie? Widżet pokaże „Brak aktywnego turnieju”.")) return;
+  zapiszUstawienie("","Wyłączono turniej.");
+};
+
+/* ---------- start ---------- */
+function init(){ wczytajU(); ustawPodglad(); ustawKodIframe(); if(repoOk()&&U.token) $("#b-z-github").click() }
+
+/* ---------- hasło wejściowe ----------
+   Uwaga: to tylko zasłona. Strona jest publiczna, więc ktoś bardzo zdeterminowany może
+   ją obejść. Prawdziwą ochroną zapisu jest token GitHub (bez niego nic nie opublikuje).
+   Hasło nie jest zapisane jawnie – tylko jego skrót SHA-256. */
+var HASH_HASLA="e912e7dea864231d234d8be663a0a4f5ffa396c2c607615aeb8f0c3b6a487db0", SOL="lnd-panel:", LSH="lnd-panel-dostep-v1";
+function sha256(a){
+  function rr(x,n){return (x>>>n)|(x<<(32-n))}
+  var mp=Math.pow,mw=mp(2,32),i,j,r="",w=[],al=a.length*8,hs=[],k=[],pc=0,ic={};
+  for(var c=2;pc<64;c++) if(!ic[c]){for(i=0;i<313;i+=c)ic[i]=c; hs[pc]=(mp(c,.5)*mw)|0; k[pc++]=(mp(c,1/3)*mw)|0}
+  a+="\x80"; while(a.length%64-56)a+="\x00";
+  for(i=0;i<a.length;i++){j=a.charCodeAt(i); w[i>>2]|=j<<((3-i)%4)*8}
+  w[w.length]=((al/mw)|0); w[w.length]=al;
+  for(j=0;j<w.length;){
+    var x=w.slice(j,j+=16), old=hs; hs=hs.slice(0,8);
+    for(i=0;i<64;i++){
+      var w15=x[i-15],w2=x[i-2],A=hs[0],E=hs[4];
+      var t1=hs[7]+(rr(E,6)^rr(E,11)^rr(E,25))+((E&hs[5])^(~E&hs[6]))+k[i]
+        +(x[i]=(i<16)?x[i]:(x[i-16]+(rr(w15,7)^rr(w15,18)^(w15>>>3))+x[i-7]+(rr(w2,17)^rr(w2,19)^(w2>>>10))|0));
+      var t2=(rr(A,2)^rr(A,13)^rr(A,22))+((A&hs[1])^(A&hs[2])^(hs[1]&hs[2]));
+      hs=[(t1+t2)|0].concat(hs); hs[4]=(hs[4]+t1)|0;
+    }
+    for(i=0;i<8;i++) hs[i]=(hs[i]+old[i])|0;
+  }
+  for(i=0;i<8;i++) for(j=3;j+1;j--){var b=(hs[i]>>(j*8))&255; r+=((b<16)?"0":"")+b.toString(16)}
+  return r;
+}
+
+function skrot(h){return sha256(unescape(encodeURIComponent(SOL+h)))}
+function odblokuj(){document.title="Panel";document.body.classList.remove("zablokowany");$("#brama").style.display="none";init()}
+(function(){
+  var ok=false; try{ok=localStorage.getItem(LSH)===HASH_HASLA}catch(e){}
+  if(ok) return odblokuj();
+  $("#brama-f").addEventListener("submit",function(e){
+    e.preventDefault();
+    if(skrot($("#brama-h").value)===HASH_HASLA){ try{localStorage.setItem(LSH,HASH_HASLA)}catch(x){} odblokuj() }
+    else{ $("#brama-h").value=""; $("#brama-h").focus() }
+  });
+})();
+</script>
+</body>
+</html>
