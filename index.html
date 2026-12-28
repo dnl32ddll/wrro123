@@ -41,6 +41,8 @@ button:disabled{opacity:.6;cursor:wait}
 .sr{font-size:.76rem;color:var(--tekst2);min-width:44px;text-align:right}
 .wyn{width:28px;text-align:center;font-weight:700;font-size:1.05rem}
 .wo{align-self:center;padding:2px 7px;border-radius:5px;background:#24457a;color:var(--tekst2);font-size:.75rem}
+.pr{align-self:center;display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.et{font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--akcent);white-space:nowrap}
 .lv{align-self:center;font-size:.72rem;color:#ffd6dc}
 .sk{align-self:center;padding:2px 7px;border-radius:5px;background:#1b3a66;color:var(--tekst2);font-size:.75rem}
 .runda.soon h2{background:#1b3a66}
@@ -117,7 +119,7 @@ button:disabled{opacity:.6;cursor:wait}
 
   /* ---- HTML meczu ---- */
   function zaplanowany(m){ return m.ms==null||String(m.ms).trim()===""; }   /* na liście „live”, ale bez wyniku = jeszcze nie ruszył */
-  function wiersz(m,live){
+  function wiersz(m,live,et){
     var soon=live&&zaplanowany(m);
     var w=soon?{a:null,b:null,wo:false}:wynik(m), wa=!w.wo&&w.a>w.b, wb=!w.wo&&w.b>w.a;
     function gr(n,k,s,wyg,prz,pkt){
@@ -128,15 +130,18 @@ button:disabled{opacity:.6;cursor:wait}
     var h='<div class="mecz"><div class="gr">'
       +gr(m.hcf||m.hc,m.hic,sr(m.hp5),wa,wb,w.a)
       +gr(m.acf||m.ac,m.aic,sr(m.ap5),wb,wa,w.b)+'</div>';
-    if(w.wo) h+='<span class="wo">w/o</span>';
-    if(soon) h+='<span class="sk">wkrótce</span>';
-    else if(live) h+='<span class="lv">● na żywo</span>';
+    var pr="";
+    if(et) pr+='<span class="et">'+esc(et)+'</span>';
+    if(w.wo) pr+='<span class="wo">w/o</span>';
+    if(soon) pr+='<span class="sk">wkrótce</span>';
+    else if(live) pr+='<span class="lv">● na żywo</span>';
+    if(pr) h+='<div class="pr">'+pr+'</div>';
     return h+'</div>';
   }
-  function blok(tytul,lista_,klasa,live){
+  function blok(tytul,lista_,klasa,live,etykiety){
     if(!lista_.length) return "";
     return '<div class="runda '+(klasa||"")+'"><h2>'+esc(tytul)+'<span>'+lista_.length+' '+(lista_.length===1?"mecz":"meczów")+'</span></h2>'
-      +lista_.map(function(m){return wiersz(m,live)}).join("")+'</div>';
+      +lista_.map(function(m){return wiersz(m,live,etykiety?etykietaMeczu(m):"")}).join("")+'</div>';
   }
   function poId(a,b){ return (+a.i||0)-(+b.i||0); }
 
@@ -175,13 +180,29 @@ button:disabled{opacity:.6;cursor:wait}
       inne:function(){ return blok(pre||"Pozostałe mecze",inne.sort(poId),klasa,live); }
     };
   }
+  function etykietaMeczu(m){
+    var n=rundaT(m.r); if(n) return nazwaRundy(n);
+    var k=kluczGrupy(m); return k!==null?nazwaGrupy(k):"";
+  }
+  /* jedna sekcja (na żywo / wkrótce): rundy od finału w dół, potem grupy A–Z, potem reszta;
+     etykieta rundy lub grupy jest wewnątrz meczu */
+  function sekcjaJedna(lista_,tytul,klasa){
+    function klucz(m){
+      var n=rundaT(m.r); if(n) return [0,n,""];
+      var k=kluczGrupy(m); if(k!==null) return [1,0,k];
+      return [2,0,""];
+    }
+    var l=lista_.slice().sort(function(a,b){
+      var x=klucz(a), y=klucz(b);
+      return (x[0]-y[0])||(x[1]-y[1])||x[2].localeCompare(y[2],undefined,{numeric:true})||poId(a,b);
+    });
+    return blok(tytul,l,klasa,true,true);
+  }
   function rysuj(kod,d){
     var gra=d.live.filter(function(m){return !zaplanowany(m)}), wkr=d.live.filter(zaplanowany), h="";
-    /* kolejność: na żywo, potem wkrótce (każde: rundy od finału w dół, grupy A, B, …, reszta),
-       potem rozegrane (rundy od finału w dół, grupy, reszta); wewnątrz rundy/grupy rosnąco po numerze meczu */
-    [sekcje(gra,"Na żywo","live",true), sekcje(wkr,"Wkrótce","soon",true)].forEach(function(S){
-      h+=S.rundy()+S.grupy()+S.inne();
-    });
+    /* kolejność: „Na żywo” (jedna sekcja), „Wkrótce” (jedna sekcja), potem rozegrane:
+       rundy od finału w dół, grupy A–Z, reszta; wewnątrz rundy/grupy rosnąco po numerze meczu */
+    h+=sekcjaJedna(gra,"Na żywo","live")+sekcjaJedna(wkr,"Wkrótce","soon");
     var Z=sekcje(d.zak,"","",false);
     h+=Z.rundy()+Z.grupy()+Z.inne();
     $("wynik").innerHTML=h||'<p class="opis">Turniej nie ma jeszcze żadnych meczów.</p>';
