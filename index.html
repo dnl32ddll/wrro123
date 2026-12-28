@@ -25,6 +25,7 @@ button:disabled{opacity:.6;cursor:wait}
 #od:not(:disabled):hover{background:#e0294a;border-color:#e0294a}
 #od:disabled{background:var(--karta2);border-color:var(--linia);color:var(--tekst2);opacity:.7}
 .nar{display:none}
+#dol{margin-left:auto;padding:5px 10px;font-size:.78rem}
 .pasek.zd .nar{display:inline-block}
 #od:disabled{cursor:not-allowed}
 .pasek label{display:flex;gap:6px;align-items:center;color:var(--tekst2);font-size:.78rem;cursor:pointer}
@@ -144,6 +145,7 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
     <button type="button" id="ft" class="nar">Filtr ▾</button>
     <button type="button" id="bh" class="nar">Najwyższe średnie</button>
     <button type="button" id="bl" class="nar">Najniższe średnie</button>
+    <button type="button" id="dol" class="nar" title="Przewiń na koniec wyników">↓ Na dół</button>
   </div>
   <div id="fp">
     <div id="chips"></div>
@@ -534,6 +536,10 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
   function zamknij(){ OTW=null; $("ov").classList.remove("on"); }
   $("bh").addEventListener("click",function(){ otworz("hi"); });
   $("bl").addEventListener("click",function(){ otworz("lo"); });
+  $("dol").addEventListener("click",function(){
+    if(window.parent&&window.parent!==window) wyslij({lnd:"wys",akcja:"dol"});   /* w ramce przewija stronę nadrzędną */
+    try{ window.scrollTo({top:document.documentElement.scrollHeight,behavior:"smooth"}); }catch(e){ window.scrollTo(0,document.documentElement.scrollHeight); }   /* poza ramką / przy ramce o stałej wysokości */
+  });
   $("ovx").addEventListener("click",zamknij);
   $("ov").addEventListener("click",function(e){ if(e.target===$("ov")) zamknij(); });
   document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&OTW) zamknij(); });
