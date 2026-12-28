@@ -82,8 +82,18 @@ button:disabled{opacity:.6;cursor:wait}
 .st{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;box-sizing:border-box;border-radius:50%;border:1px solid #264b7e;color:#6d9be3;text-decoration:none}
 .st svg{width:14px;height:14px}
 .st:hover,.st:focus-visible{border-color:#6d9be3;background:rgba(109,155,227,.14);outline:none}
-#ov{display:none;position:fixed;inset:0;z-index:50;background:rgba(3,10,24,.86);align-items:flex-start;justify-content:center;padding:16px 10px;overflow:auto}
+#ov{display:none;position:fixed;inset:0;z-index:50;background:rgba(3,10,24,.86);align-items:flex-start;justify-content:center;padding:calc(16px + 8vh) 10px 16px;overflow:auto}
 #ov.on{display:flex}
+#ov .okno{margin:auto}
+#ov.czeka .okno{visibility:hidden}
+/* w ramce rozciągniętej do całej listy okno jest ustawiane względem widocznego fragmentu strony (dane o nim podaje skrypt strony nadrzędnej) */
+#ov.on.abs{position:absolute;display:block;padding:0;overflow:visible}
+#ov.abs .okno{position:absolute;left:50%;transform:translateX(-50%);margin:0;width:calc(100% - 20px);overflow:auto}
+body{position:relative}
+#gb{display:none;justify-content:center;margin:18px 0 4px}
+#gb.zd{display:flex}
+body.pusty #gb{display:none!important}
+#gora{padding:5px 10px;font-size:.78rem;background:var(--karta2);color:var(--tekst);border:1px solid var(--linia)}
 .okno{width:100%;max-width:840px;background:var(--karta);border:1px solid var(--linia);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
 .okg{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--linia);font-weight:700;font-size:.9rem;letter-spacing:.06em;text-transform:uppercase}
 .okg small{font-weight:400;letter-spacing:0;text-transform:none;color:var(--tekst2);margin-left:8px}
@@ -153,6 +163,7 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
   </div>
   <div id="stan"></div>
   <div id="wynik"></div>
+  <div id="gb"><button type="button" id="gora">↑ Na górę</button></div>
 </div>
 <div id="ov" role="dialog" aria-modal="true" aria-labelledby="ovt">
   <div class="okno">
@@ -381,6 +392,7 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
     $("ft").textContent="Filtr"+(opis?": "+opis:"")+($("fp").style.display==="block"?" ▴":" ▾");
     $("ft").classList.toggle("on",filtrAktywny());
     $("pasek2").classList.toggle("zd",(d.zak.length+d.live.length)>0);
+    $("gb").classList.toggle("zd",(d.zak.length+d.live.length)>0);
   }
   function rysuj(kod,dPelne){
     OST.kod=kod; OST.d=dPelne; budujFiltr(dPelne);
@@ -532,10 +544,34 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
         return '<tr><td class="av">'+sr(x.av)+'</td><td>'+(wiele&&x.el?'<span class="tt">'+esc(x.el)+'</span>':"")+esc(x.faza)+'</td><td class="wn">'+esc(x.wyn)+'</td><td>'+esc(x.zaw)+'</td><td>'+esc(x.prz)+'</td></tr>';
       }).join("")+'</tbody></table>':'<div class="pu">Brak rozegranych meczów ze średnimi.</div>';
   }
-  function otworz(t){ OTW=t; zbudujOkno(); $("ov").classList.add("on"); $("ovx").focus(); wyslij({lnd:"wys",akcja:"okno"}); }
-  function zamknij(){ OTW=null; $("ov").classList.remove("on"); }
+  var vpT=0;
+  function otworz(t){
+    OTW=t; zbudujOkno(); var ov=$("ov"); ov.classList.add("on");
+    if(window.parent&&window.parent!==window){      /* w ramce: czekamy chwilę na dane o widocznym fragmencie strony; bez odpowiedzi okno staje na środku ramki */
+      ov.classList.add("czeka"); clearTimeout(vpT); vpT=setTimeout(function(){ $("ov").classList.remove("czeka"); },400);
+      wyslij({lnd:"wys",akcja:"okno"});
+    }
+    $("ovx").focus({preventScroll:true});
+  }
+  function ustawOkno(vp){
+    if(!OTW) return; clearTimeout(vpT);
+    var ov=$("ov"), o=ov.querySelector(".okno"), vh=Math.max(0,+vp.vh||0), top=Math.max(0,+vp.top||0), wh=Math.max(300,+vp.wh||600);
+    ov.classList.add("abs"); o.style.maxHeight=(wh-40)+"px"; o.style.top="0px"; document.body.style.minHeight="";
+    var bh=o.offsetHeight, t=top+(vh-bh)/2+vh*0.06;   /* środek widocznego fragmentu, odrobinę niżej */
+    t=Math.max(t,top+12);
+    document.body.style.minHeight=Math.ceil(t+bh+16)+"px";   /* ramka urośnie, jeśli lista jest krótsza niż okno */
+    o.style.top=Math.round(t)+"px"; ov.classList.remove("czeka");
+  }
+  function zamknij(){
+    OTW=null; clearTimeout(vpT); var ov=$("ov"), o=ov.querySelector(".okno");
+    ov.classList.remove("on","czeka","abs"); o.style.top=""; o.style.maxHeight=""; document.body.style.minHeight="";
+  }
   $("bh").addEventListener("click",function(){ otworz("hi"); });
   $("bl").addEventListener("click",function(){ otworz("lo"); });
+  $("gora").addEventListener("click",function(){
+    if(window.parent&&window.parent!==window) wyslij({lnd:"wys",akcja:"gora"});
+    try{ window.scrollTo({top:0,behavior:"smooth"}); }catch(e){ window.scrollTo(0,0); }
+  });
   $("dol").addEventListener("click",function(){
     if(window.parent&&window.parent!==window) wyslij({lnd:"wys",akcja:"dol"});   /* w ramce przewija stronę nadrzędną */
     try{ window.scrollTo({top:document.documentElement.scrollHeight,behavior:"smooth"}); }catch(e){ window.scrollTo(0,document.documentElement.scrollHeight); }   /* poza ramką / przy ramce o stałej wysokości */
@@ -581,7 +617,11 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
     if(h&&h!==ostW){ ostW=h; wyslij({lnd:"wys",h:h}); }
   }
   function zglosWys(){ if(!rafW) rafW=requestAnimationFrame(wysokosc); }
-  window.addEventListener("message",function(e){ if(e.data&&e.data.lnd==="pytaj"){ ostW=0; wysokosc(); } });   /* strona nadrzędna (jej skrypt mógł ruszyć później) prosi o wysokość */
+  window.addEventListener("message",function(e){
+    if(e.source!==window.parent||!e.data) return;
+    if(e.data.lnd==="pytaj"){ ostW=0; wysokosc(); }
+    else if(e.data.lnd==="vp") ustawOkno(e.data);
+  });   /* strona nadrzędna (jej skrypt mógł ruszyć później) prosi o wysokość */
   if(window.parent&&window.parent!==window){
     if(window.ResizeObserver) new ResizeObserver(zglosWys).observe(document.body);
     window.addEventListener("load",zglosWys); window.addEventListener("resize",zglosWys);
