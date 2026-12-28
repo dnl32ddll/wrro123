@@ -59,6 +59,8 @@ button:disabled{opacity:.6;cursor:wait}
 <script>
 (function(){
   var BAZA="https://tv.dartconnect.com/event/";
+  /* Adres pośrednika (Cloudflare Worker), np. "https://mecze.twoje-konto.workers.dev". Puste = próba bezpośrednia (zwykle blokuje CORS). */
+  var POSREDNIK="https://fragrant-bush-37b9.dnl32ddll.workers.dev/";
   var $=function(id){return document.getElementById(id)};
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 
@@ -145,12 +147,38 @@ button:disabled{opacity:.6;cursor:wait}
 
   /* ---- pobieranie ---- */
   function pokazReczne(kod){ $("reczne").style.display="block"; $("rl").href=BAZA+kod+"/state/matches"; }
+  var CO_MS=60000, timer=null, bladPod=0;
+  function adresDanych(kod){
+    return POSREDNIK?POSREDNIK.replace(/\/+$/,"")+"/?event="+encodeURIComponent(kod):BAZA+encodeURIComponent(kod)+"/state/matches";
+  }
+  function godz(){ var d=new Date(),z=function(n){return (n<10?"0":"")+n;}; return z(d.getHours())+":"+z(d.getMinutes())+":"+z(d.getSeconds()); }
+  function pobierz(kod){
+    return fetch(adresDanych(kod),{cache:"no-store"})
+      .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); });
+  }
+  function planuj(kod){
+    clearInterval(timer);
+    timer=setInterval(function(){
+      if(document.hidden) return;                 /* karta w tle: nie odpytujemy */
+      pobierz(kod).then(function(j){
+        bladPod=0; rysuj(kod,mecze(j));
+        $("stan").textContent+=" · odświeżono "+godz()+" (auto co "+(CO_MS/1000)+" s)";
+      }).catch(function(){
+        bladPod++;                                /* zostają ostatnie dane, bez czyszczenia ekranu */
+        $("stan").textContent=kod+" · nie udało się odświeżyć (ostatnie dane widoczne), próba za "+(CO_MS/1000)+" s";
+      });
+    },CO_MS);
+  }
   function wczytaj(kod){
+    clearInterval(timer);
     $("reczne").style.display="none"; $("wynik").innerHTML="";
     $("stan").className=""; $("stan").textContent="Pobieram dane…"; $("ok").disabled=true;
-    fetch(BAZA+encodeURIComponent(kod)+"/state/matches",{cache:"no-store"})
-      .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
-      .then(function(j){ rysuj(kod,mecze(j)); })
+    pobierz(kod)
+      .then(function(j){
+        rysuj(kod,mecze(j));
+        $("stan").textContent+=" · odświeżono "+godz()+" (auto co "+(CO_MS/1000)+" s)";
+        planuj(kod);
+      })
       .catch(function(e){
         $("stan").className="err";
         $("stan").textContent="Nie udało się pobrać danych turnieju „"+kod+"”. Sprawdź kod albo użyj wklejenia danych poniżej.";
@@ -168,7 +196,7 @@ button:disabled{opacity:.6;cursor:wait}
   });
   $("pokaz").addEventListener("click",function(){
     var kod=kodZ($("link").value)||"turniej";
-    try{ rysuj(kod,mecze(JSON.parse($("json").value))); $("reczne").style.display="none"; }
+    try{ clearInterval(timer); rysuj(kod,mecze(JSON.parse($("json").value))); $("reczne").style.display="none"; }
     catch(e){ $("stan").className="err"; $("stan").textContent="To nie wygląda na dane turnieju (oczekiwany JSON z polami matches_completed / matches_live)."; }
   });
 
