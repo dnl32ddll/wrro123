@@ -574,6 +574,7 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
     if(h&&h!==ostW){ ostW=h; wyslij({lnd:"wys",h:h}); }
   }
   function zglosWys(){ if(!rafW) rafW=requestAnimationFrame(wysokosc); }
+  window.addEventListener("message",function(e){ if(e.data&&e.data.lnd==="pytaj"){ ostW=0; wysokosc(); } });   /* strona nadrzędna (jej skrypt mógł ruszyć później) prosi o wysokość */
   if(window.parent&&window.parent!==window){
     if(window.ResizeObserver) new ResizeObserver(zglosWys).observe(document.body);
     window.addEventListener("load",zglosWys); window.addEventListener("resize",zglosWys);
