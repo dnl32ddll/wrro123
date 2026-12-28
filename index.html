@@ -60,7 +60,7 @@ button:disabled{opacity:.6;cursor:wait}
 (function(){
   var BAZA="https://tv.dartconnect.com/event/";
   /* Adres pośrednika (Cloudflare Worker), np. "https://mecze.twoje-konto.workers.dev". Puste = próba bezpośrednia (zwykle blokuje CORS). */
-  var POSREDNIK="https://fragrant-bush-37b9.dnl32ddll.workers.dev/";
+  var POSREDNIK="";
   var $=function(id){return document.getElementById(id)};
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 
@@ -135,11 +135,24 @@ button:disabled{opacity:.6;cursor:wait}
       else inne.push(m);
     });
     var h="";
-    h+=blok("Na żywo",d.live.slice().sort(poId),"live",true);
-    h+=blok("Grupa",grupa.sort(poId));
-    Object.keys(rundy).map(Number).sort(function(a,b){return b-a}).forEach(function(n){
+    /* kolejność: na żywo (z podziałem na rundy) na samej górze, potem rundy od finału w dół,
+       grupa, reszta; wewnątrz rundy zostaje kolejność po numerze meczu (rosnąco) */
+    var lg=[], lr={}, li=[];
+    d.live.forEach(function(m){
+      var n=rundaT(m.r);
+      if(n){ (lr[n]=lr[n]||[]).push(m); }
+      else if(m.rg||/^[A-Za-z]{1,3}$/.test(String(m.r||""))) lg.push(m);
+      else li.push(m);
+    });
+    Object.keys(lr).map(Number).sort(function(a,b){return a-b}).forEach(function(n){
+      h+=blok("Na żywo · "+nazwaRundy(n),lr[n].sort(poId),"live",true);
+    });
+    h+=blok("Na żywo · Grupa",lg.sort(poId),"live",true);
+    h+=blok("Na żywo",li.sort(poId),"live",true);
+    Object.keys(rundy).map(Number).sort(function(a,b){return a-b}).forEach(function(n){
       h+=blok(nazwaRundy(n),rundy[n].sort(poId));
     });
+    h+=blok("Grupa",grupa.sort(poId));
     h+=blok("Pozostałe mecze",inne.sort(poId));
     $("wynik").innerHTML=h||'<p class="opis">Turniej nie ma jeszcze żadnych meczów.</p>';
     $("stan").className=""; $("stan").textContent=kod+" · "+d.zak.length+" zakończonych, "+d.live.length+" na żywo";
