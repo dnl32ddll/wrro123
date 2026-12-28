@@ -13,6 +13,7 @@ body{margin:0;padding:14px;background:var(--tlo);color:var(--tekst);font:15px/1.
 h1{font-size:1.1rem;margin:0 0 10px}
 #tyt{font-size:1.45rem;line-height:1.2;margin:2px 0 4px;font-weight:700;color:var(--tekst)}
 body.pusty #tyt,body.nieakt #pasek{display:none!important}
+#wynik{zoom:.88}   /* całość wyników (nagłówki rund, mecze) trochę mniejsza; zmień liczbę, żeby dopasować */
 form{display:flex;gap:8px;flex-wrap:wrap}
 input[type=text]{flex:1 1 280px;min-width:0;padding:10px 12px;border-radius:8px;border:1px solid var(--linia);background:var(--karta);color:var(--tekst);font-size:1rem}
 button{padding:10px 18px;border-radius:8px;border:0;background:var(--akcent);color:#1a1405;font-weight:700;font-size:1rem;cursor:pointer}
@@ -61,11 +62,11 @@ button:disabled{opacity:.6;cursor:wait}
 .mecz:nth-child(even){background:#0c2040}
 .gr{flex:1;min-width:0}
 .gr div{display:flex;align-items:center;gap:7px;padding:2px 0}
-.gr .n{flex:0 1 230px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gr .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gr .w .n{font-weight:700}
 .fl{width:20px;height:14px;flex:none;border-radius:2px;background:#24457a;object-fit:cover}
-.sr{flex:none;font-size:.76rem;color:var(--tekst2);min-width:44px;text-align:right}
-.wyn{flex:none;width:28px;text-align:center;font-weight:700;font-size:1.05rem}
+.sr{font-size:.76rem;color:var(--tekst2);min-width:44px;text-align:right}
+.wyn{width:28px;text-align:center;font-weight:700;font-size:1.05rem}
 .wo{align-self:center;padding:2px 7px;border-radius:5px;background:#24457a;color:var(--tekst2);font-size:.75rem}
 .pr{align-self:center;display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
 .et{font-size:.7rem;letter-spacing:.03em;text-transform:uppercase;color:var(--tekst2);opacity:.75;white-space:nowrap}
@@ -106,8 +107,7 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
 .rz{display:none}
 .pr:empty{display:none}
 /* widok komputera: jeden mecz = jeden wiersz (flaga, nazwisko, średnia, wynik, średnia, nazwisko, flaga) */
-@media (min-width:760px){
-  :root{--kol:104px}
+@media (min-width:900px){
   .wrap{max-width:960px}
   .gr{display:none}
   .rz{display:grid;flex:1;min-width:0;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:14px}
@@ -124,10 +124,9 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
   .rz .vs{color:var(--tekst2);font-size:.85rem}
   .mecz{padding:10px 14px;align-items:center}
   .pr:empty{display:block}
-  .pr{flex:0 0 var(--kol)}
-  .bn,.bn:empty{display:block;flex:0 0 var(--kol);font-size:.8rem}   /* lewa kolumna (tarcza) tej samej szerokości co prawa ze znacznikami, żeby wynik był dokładnie na środku */
+  .pr{flex:0 0 128px}
+  .bn,.bn:empty{display:block;flex:0 0 128px;font-size:.8rem}   /* lewa kolumna (tarcza) tej samej szerokości co prawa ze znacznikami, żeby wynik był dokładnie na środku */
 }
-@media (min-width:900px){ :root{--kol:128px} }
 </style>
 </head>
 <body>
