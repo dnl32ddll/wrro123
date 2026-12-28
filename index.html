@@ -468,7 +468,7 @@ button:disabled{opacity:.6;cursor:wait}
     catch(e){ $("stan").className="err"; $("stan").textContent="To nie wygląda na dane turnieju (oczekiwany JSON z polami matches_completed / matches_live)."; }
   });
 
-  /* ---- okno „Najwyższe / Najniższe średnie” (15 rekordów z rozegranych meczów) ---- */
+  /* ---- okno „Najwyższe / Najniższe średnie” (10 rekordów z rozegranych meczów) ---- */
   var OTW=null;
   function fazaM(m){
     var n=rundaT(m.r); if(n) return nazwaRundy(n);
@@ -485,7 +485,7 @@ button:disabled{opacity:.6;cursor:wait}
       });
     });
     rec.sort(function(a,b){ return (rosnaco?a.av-b.av:b.av-a.av)||(a.i-b.i); });
-    return rec.slice(0,15);
+    return rec.slice(0,10);
   }
   function zbudujOkno(){
     if(!OTW||!OST.d) return;
