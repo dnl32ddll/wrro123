@@ -15,7 +15,9 @@ input[type=text]{flex:1 1 280px;min-width:0;padding:10px 12px;border-radius:8px;
 button{padding:10px 18px;border-radius:8px;border:0;background:var(--akcent);color:#1a1405;font-weight:700;font-size:1rem;cursor:pointer}
 button:disabled{opacity:.6;cursor:wait}
 .pasek{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:12px 0 0}
-#od{padding:7px 14px;font-size:.9rem;background:var(--karta2);color:var(--tekst);border:1px solid var(--linia)}
+#od,.nar{padding:7px 14px;font-size:.9rem;background:var(--karta2);color:var(--tekst);border:1px solid var(--linia)}
+.nar{display:none}
+.pasek.zd .nar{display:inline-block}
 #od:disabled{cursor:not-allowed}
 .pasek label{display:flex;gap:7px;align-items:center;color:var(--tekst2);font-size:.88rem;cursor:pointer}
 .pasek input{accent-color:var(--akcent);width:16px;height:16px;margin:0}
@@ -30,10 +32,8 @@ button:disabled{opacity:.6;cursor:wait}
 .dzial{margin:38px 0 -4px;padding-top:12px;border-top:2px solid var(--akcent);font-size:1.05rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:baseline}
 .tur{margin:30px 0 -6px;padding:0 2px;font-size:.98rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--akcent);display:flex;justify-content:space-between;align-items:baseline}
 .tur span{color:var(--tekst2);font-size:.78rem;font-weight:400;letter-spacing:0;text-transform:none}
-#filtr{margin-top:12px;display:none}
-#ft{padding:7px 14px;font-size:.9rem;background:var(--karta2);color:var(--tekst);border:1px solid var(--linia)}
 #ft.on{border-color:var(--akcent);color:var(--akcent)}
-#fp{display:none;margin-top:10px;padding:12px;border:1px solid var(--linia);border-radius:8px;background:var(--karta)}
+#fp{display:none;margin-top:12px;padding:12px;border:1px solid var(--linia);border-radius:8px;background:var(--karta)}
 #chips{display:flex;flex-wrap:wrap;gap:6px;max-height:170px;overflow:auto}
 .chip{display:flex;align-items:center;gap:6px;padding:4px 10px;font-size:.8rem;font-weight:400;border-radius:999px;background:var(--tlo);color:var(--tekst);border:1px solid var(--linia)}
 .chip.on{background:var(--akcent);color:#1a1405;border-color:var(--akcent);font-weight:700}
@@ -76,6 +76,28 @@ button:disabled{opacity:.6;cursor:wait}
 .st{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;box-sizing:border-box;border-radius:50%;border:1px solid #264b7e;color:#6d9be3;text-decoration:none}
 .st svg{width:14px;height:14px}
 .st:hover,.st:focus-visible{border-color:#6d9be3;background:rgba(109,155,227,.14);outline:none}
+#ov{display:none;position:fixed;inset:0;z-index:50;background:rgba(3,10,24,.86);align-items:flex-start;justify-content:center;padding:16px 10px;overflow:auto}
+#ov.on{display:flex}
+.okno{width:100%;max-width:840px;background:var(--karta);border:1px solid var(--linia);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.okg{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--linia);font-weight:700;font-size:.9rem;letter-spacing:.06em;text-transform:uppercase}
+.okg small{font-weight:400;letter-spacing:0;text-transform:none;color:var(--tekst2);margin-left:8px}
+#ovx{padding:2px 10px;font-size:1.05rem;background:none;color:var(--tekst2);border:0}
+#ovx:hover{color:var(--akcent)}
+.okt{overflow-x:auto}
+.okt table{width:100%;border-collapse:collapse;font-size:.88rem}
+.okt th{padding:8px 12px;text-align:left;font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--tekst2);border-bottom:1px solid var(--linia);white-space:nowrap}
+.okt td{padding:7px 12px;border-bottom:1px solid #16315a;white-space:nowrap}
+.okt tr:last-child td{border-bottom:0}
+.okt .av{font-weight:700;font-variant-numeric:tabular-nums}
+.okt .wn{font-variant-numeric:tabular-nums}
+.okt .tt{display:block;font-size:.72rem;color:var(--tekst2)}
+.okt .pu{padding:18px;color:var(--tekst2)}
+@media (max-width:600px){
+  .okt table{font-size:.8rem}
+  .okt th,.okt td{padding:7px 7px}
+  .okt td:nth-child(2),.okt td:nth-child(n+4){white-space:normal}
+  .okt td:nth-child(n+4){min-width:62px}
+}
 .rz{display:none}
 .pr:empty{display:none}
 /* widok komputera: jeden mecz = jeden wiersz (flaga, nazwisko, średnia, wynik, średnia, nazwisko, flaga) */
@@ -108,16 +130,16 @@ button:disabled{opacity:.6;cursor:wait}
     <input type="text" id="link" placeholder="Wklej link, np. https://tv.dartconnect.com/event/pdcwomseries26e24" autocomplete="off" spellcheck="false">
     <button id="ok" type="submit">Zatwierdź</button>
   </form>
-  <div class="pasek">
+  <div class="pasek" id="pasek">
     <button id="od" type="button" disabled>Odśwież</button>
     <label><input type="checkbox" id="auto"> Autoodświeżanie (co 60 s)</label>
+    <button type="button" id="ft" class="nar">Filtr ▾</button>
+    <button type="button" id="bh" class="nar">Najwyższe średnie</button>
+    <button type="button" id="bl" class="nar">Najniższe średnie</button>
   </div>
-  <div id="filtr">
-    <button type="button" id="ft">Filtr ▾</button>
-    <div id="fp">
-      <div id="chips"></div>
-      <div class="fr"><input type="text" id="fg" placeholder="Szukaj gracza…" autocomplete="off" spellcheck="false"><button type="button" id="fc">Wyczyść filtr</button></div>
-    </div>
+  <div id="fp">
+    <div id="chips"></div>
+    <div class="fr"><input type="text" id="fg" placeholder="Szukaj gracza…" autocomplete="off" spellcheck="false"><button type="button" id="fc">Wyczyść filtr</button></div>
   </div>
   <div id="stan"></div>
   <div id="reczne">
@@ -127,6 +149,12 @@ button:disabled{opacity:.6;cursor:wait}
     <button id="pokaz" type="button">Pokaż mecze</button>
   </div>
   <div id="wynik"></div>
+</div>
+<div id="ov" role="dialog" aria-modal="true" aria-labelledby="ovt">
+  <div class="okno">
+    <div class="okg"><span id="ovt"></span><button type="button" id="ovx" aria-label="Zamknij">✕</button></div>
+    <div class="okt" id="ovb"></div>
+  </div>
 </div>
 <script>
 (function(){
@@ -347,11 +375,12 @@ button:disabled{opacity:.6;cursor:wait}
     }).join("");
     var opis=Object.keys(F.kraje).concat(F.q?["„"+F.q+"”"]:[]).join(", ");
     $("ft").textContent="Filtr"+(opis?": "+opis:"")+($("fp").style.display==="block"?" ▴":" ▾");
-    $("ft").className=filtrAktywny()?"on":"";
-    $("filtr").style.display=(d.zak.length+d.live.length)?"block":"none";
+    $("ft").classList.toggle("on",filtrAktywny());
+    $("pasek").classList.toggle("zd",(d.zak.length+d.live.length)>0);
   }
   function rysuj(kod,dPelne){
     OST.kod=kod; OST.d=dPelne; budujFiltr(dPelne);
+    if(typeof zbudujOkno==="function") zbudujOkno();
     var d={zak:dPelne.zak.filter(meczPasuje),live:dPelne.live.filter(meczPasuje)};
     var gra=d.live.filter(function(m){return !zaplanowany(m)}), wkr=d.live.filter(zaplanowany), h="";
     /* kolejność: „Na żywo” (jedna sekcja), „Wkrótce” (jedna sekcja), potem rozegrane:
@@ -439,6 +468,41 @@ button:disabled{opacity:.6;cursor:wait}
     catch(e){ $("stan").className="err"; $("stan").textContent="To nie wygląda na dane turnieju (oczekiwany JSON z polami matches_completed / matches_live)."; }
   });
 
+  /* ---- okno „Najwyższe / Najniższe średnie” (15 rekordów z rozegranych meczów) ---- */
+  var OTW=null;
+  function fazaM(m){
+    var n=rundaT(m.r); if(n) return nazwaRundy(n);
+    var k=kluczGrupy(m); return k!==null?nazwaGrupy(k):"—";
+  }
+  function rekordy(d,rosnaco){
+    var rec=[];
+    d.zak.forEach(function(m){
+      var w=wynik(m); if(w.wo) return;
+      [[m.hcf||m.hc,m.hic,m.hp5,w.a,m.acf||m.ac,w.b],[m.acf||m.ac,m.aic,m.ap5,w.b,m.hcf||m.hc,w.a]].forEach(function(x){
+        var av=+x[2]; if(!(av>0)||!isFinite(av)) return;
+        if(filtrAktywny()&&!graczPasuje(x[0],x[1])) return;
+        rec.push({av:av,faza:fazaM(m),el:elM(m),wyn:x[3]+" – "+x[5],zaw:imie(x[0]),prz:imie(x[4]),i:+m.i||0});
+      });
+    });
+    rec.sort(function(a,b){ return (rosnaco?a.av-b.av:b.av-a.av)||(a.i-b.i); });
+    return rec.slice(0,15);
+  }
+  function zbudujOkno(){
+    if(!OTW||!OST.d) return;
+    var d=OST.d, wiele=listaEl([d.zak,d.live]).length>1, r=rekordy(d,OTW==="lo");
+    $("ovt").innerHTML=(OTW==="hi"?"Najwyższe średnie":"Najniższe średnie")+(filtrAktywny()?"<small>(filtr aktywny)</small>":"");
+    $("ovb").innerHTML=r.length?'<table><thead><tr><th>Średnia</th><th>Faza</th><th>Wynik</th><th>Zawodnik</th><th>Przeciwnik</th></tr></thead><tbody>'
+      +r.map(function(x){
+        return '<tr><td class="av">'+sr(x.av)+'</td><td>'+(wiele&&x.el?'<span class="tt">'+esc(x.el)+'</span>':"")+esc(x.faza)+'</td><td class="wn">'+esc(x.wyn)+'</td><td>'+esc(x.zaw)+'</td><td>'+esc(x.prz)+'</td></tr>';
+      }).join("")+'</tbody></table>':'<div class="pu">Brak rozegranych meczów ze średnimi.</div>';
+  }
+  function otworz(t){ OTW=t; zbudujOkno(); $("ov").classList.add("on"); $("ovx").focus(); }
+  function zamknij(){ OTW=null; $("ov").classList.remove("on"); }
+  $("bh").addEventListener("click",function(){ otworz("hi"); });
+  $("bl").addEventListener("click",function(){ otworz("lo"); });
+  $("ovx").addEventListener("click",zamknij);
+  $("ov").addEventListener("click",function(e){ if(e.target===$("ov")) zamknij(); });
+  document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&OTW) zamknij(); });
   function przerysuj(){ if(OST.d) rysuj(OST.kod,OST.d); }
   $("ft").addEventListener("click",function(){
     var o=$("fp").style.display!=="block"; $("fp").style.display=o?"block":"none"; if(OST.d) budujFiltr(OST.d);
