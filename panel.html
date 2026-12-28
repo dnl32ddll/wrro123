@@ -44,7 +44,7 @@ summary{cursor:pointer;font-weight:600}
 .info .zle{color:#b3261e}
 .info .ok{color:#14632b}
 code,.kod{font-family:Consolas,monospace;background:#eef0f3;border-radius:4px;padding:1px 5px}
-textarea{width:100%;height:92px;font-family:Consolas,monospace;font-size:.78rem;border:1px solid #b6bcc8;border-radius:5px;padding:6px;margin-top:6px}
+textarea{width:100%;height:210px;font-family:Consolas,monospace;font-size:.78rem;border:1px solid #b6bcc8;border-radius:5px;padding:6px;margin-top:6px}
 iframe{width:100%;border:0;display:block;background:#041833;border-radius:8px;height:760px}
 #brama{position:fixed;inset:0;z-index:99;background:#fff;display:flex;align-items:center;justify-content:center}
 #brama input{width:140px;border:0;border-bottom:1px solid #e3e3e3;border-radius:0;background:transparent;text-align:center;outline:none;padding:4px;color:#1c2434}
@@ -94,7 +94,7 @@ body.zablokowany>*:not(#brama):not(script){display:none}
     </div>
     <div class="karta" style="margin-top:14px">
       <h2>Kod do wstawienia na stronę</h2>
-      <p class="opis" style="margin-top:0">Wstawiasz go raz. Zmiana turnieju w panelu nie wymaga zmiany tego kodu.</p>
+      <p class="opis" style="margin-top:0">Wstawiasz go raz (blok „Własny HTML”). Skrypt pod ramką sprawia, że ramka ma wysokość całej listy wyników. Zmiana turnieju w panelu nie wymaga zmiany tego kodu.</p>
       <textarea id="iframe-kod" readonly></textarea>
     </div>
   </div>
@@ -148,7 +148,8 @@ function ustawKodIframe(){
     var host=p[0].toLowerCase()+".github.io", rep=p[1];
     url="https://"+host+"/"+(rep.toLowerCase()===host?"":rep+"/")+(U.widzet==="index.html"?"":U.widzet);
   }
-  $("#iframe-kod").value=url?'<iframe src="'+url+'" style="width:100%;height:900px;border:0" loading="lazy" title="Mecze turnieju"></iframe>':"Uzupełnij repozytorium w ustawieniach.";
+  var host2=url?url.replace(/^(https:\/\/[^\/]+).*$/,"$1"):"";
+  $("#iframe-kod").value=url?'<iframe id="lnd-wyniki" src="'+url+'" style="width:100%;height:900px;border:0" loading="lazy" title="Mecze turnieju"></iframe>\n<script>\nwindow.addEventListener("message",function(e){\n  if(e.origin!=="'+host2+'")return;\n  var d=e.data,f=document.getElementById("lnd-wyniki");\n  if(!d||d.lnd!=="wys"||!f||e.source!==f.contentWindow)return;\n  if(d.akcja==="okno"){f.scrollIntoView({block:"start"});return}\n  if(d.h)f.style.height=d.h+"px";\n});\n<\/script>':"Uzupełnij repozytorium w ustawieniach.";
 }
 
 /* ---------- sprawdzanie kodu (dane z DartConnecta przez pośrednika) ---------- */
