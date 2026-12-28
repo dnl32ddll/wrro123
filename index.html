@@ -14,6 +14,11 @@ form{display:flex;gap:8px;flex-wrap:wrap}
 input[type=text]{flex:1 1 280px;min-width:0;padding:10px 12px;border-radius:8px;border:1px solid var(--linia);background:var(--karta);color:var(--tekst);font-size:1rem}
 button{padding:10px 18px;border-radius:8px;border:0;background:var(--akcent);color:#1a1405;font-weight:700;font-size:1rem;cursor:pointer}
 button:disabled{opacity:.6;cursor:wait}
+.pasek{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:12px 0 0}
+#od{padding:7px 14px;font-size:.9rem;background:var(--karta2);color:var(--tekst);border:1px solid var(--linia)}
+#od:disabled{cursor:not-allowed}
+.pasek label{display:flex;gap:7px;align-items:center;color:var(--tekst2);font-size:.88rem;cursor:pointer}
+.pasek input{accent-color:var(--akcent);width:16px;height:16px;margin:0}
 .opis{color:var(--tekst2);font-size:.8rem;margin:6px 0 0}
 #stan{margin:14px 0 0;color:var(--tekst2);font-size:.88rem}
 #stan.err{color:#ff9aa8}
@@ -49,6 +54,10 @@ button:disabled{opacity:.6;cursor:wait}
     <button id="ok" type="submit">Zatwierdź</button>
   </form>
   <p class="opis">Wystarczy link do turnieju albo sam jego kod (np. pdcwomseries26e24).</p>
+  <div class="pasek">
+    <button id="od" type="button" disabled>Odśwież</button>
+    <label><input type="checkbox" id="auto"> Autoodświeżanie (co 60 s)</label>
+  </div>
   <div id="stan"></div>
   <div id="reczne">
     <b>Nie udało się pobrać danych automatycznie.</b> Przeglądarka mogła zablokować zapytanie do innej domeny.<br>
@@ -181,31 +190,40 @@ button:disabled{opacity:.6;cursor:wait}
       .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); });
   }
   var biezacy=null;
+  function dopisek(){ return " · odświeżono "+godz()+($("auto").checked?" (auto co "+(CO_MS/1000)+" s)":""); }
   function odswiez(kod){
-    pobierz(kod).then(function(j){
+    $("od").disabled=true;
+    return pobierz(kod).then(function(j){
       bladPod=0; rysuj(kod,mecze(j));
-      $("stan").textContent+=" · odświeżono "+godz()+" (auto co "+(CO_MS/1000)+" s)";
+      $("stan").textContent+=dopisek();
     }).catch(function(){
       bladPod++;                                  /* zostają ostatnie dane, bez czyszczenia ekranu */
-      $("stan").textContent=kod+" · nie udało się odświeżyć (ostatnie dane widoczne), próba za "+(CO_MS/1000)+" s";
-    });
+      $("stan").textContent=kod+" · nie udało się odświeżyć (ostatnie dane widoczne)"+($("auto").checked?", próba za "+(CO_MS/1000)+" s":"");
+    }).then(function(){ if(biezacy===kod) $("od").disabled=false; });
   }
-  function planuj(kod){
-    clearInterval(timer); biezacy=kod;
-    timer=setInterval(function(){ odswiez(kod); },CO_MS);   /* działa też, gdy karta jest w tle */
+  function planuj(){
+    clearInterval(timer); timer=null;
+    if(biezacy&&$("auto").checked) timer=setInterval(function(){ odswiez(biezacy); },CO_MS);   /* działa też, gdy karta jest w tle */
   }
+  $("auto").addEventListener("change",function(){
+    planuj();
+    if(biezacy&&$("auto").checked) odswiez(biezacy);     /* po zaznaczeniu od razu świeże dane */
+    else if(biezacy) $("stan").textContent=$("stan").textContent.replace(/ \(auto co \d+ s\)/,"");
+  });
+  $("od").addEventListener("click",function(){ if(biezacy) odswiez(biezacy); });
   document.addEventListener("visibilitychange",function(){
-    if(!document.hidden&&biezacy&&timer) odswiez(biezacy);   /* po powrocie na kartę od razu świeże dane */
+    if(!document.hidden&&biezacy&&timer) odswiez(biezacy);   /* po powrocie na kartę (przy włączonym auto) od razu świeże dane */
   });
   function wczytaj(kod){
-    clearInterval(timer);
+    clearInterval(timer); timer=null; biezacy=null; $("od").disabled=true;
     $("reczne").style.display="none"; $("wynik").innerHTML="";
     $("stan").className=""; $("stan").textContent="Pobieram dane…"; $("ok").disabled=true;
     pobierz(kod)
       .then(function(j){
         rysuj(kod,mecze(j));
-        $("stan").textContent+=" · odświeżono "+godz()+" (auto co "+(CO_MS/1000)+" s)";
-        planuj(kod);
+        biezacy=kod; $("od").disabled=false;
+        $("stan").textContent+=dopisek();
+        planuj();
       })
       .catch(function(e){
         $("stan").className="err";
@@ -224,7 +242,7 @@ button:disabled{opacity:.6;cursor:wait}
   });
   $("pokaz").addEventListener("click",function(){
     var kod=kodZ($("link").value)||"turniej";
-    try{ clearInterval(timer); timer=null; rysuj(kod,mecze(JSON.parse($("json").value))); $("reczne").style.display="none"; }
+    try{ clearInterval(timer); timer=null; biezacy=null; $("od").disabled=true; rysuj(kod,mecze(JSON.parse($("json").value))); $("reczne").style.display="none"; }
     catch(e){ $("stan").className="err"; $("stan").textContent="To nie wygląda na dane turnieju (oczekiwany JSON z polami matches_completed / matches_live)."; }
   });
 
