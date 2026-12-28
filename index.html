@@ -140,40 +140,50 @@ button:disabled{opacity:.6;cursor:wait}
   }
   function poId(a,b){ return (+a.i||0)-(+b.i||0); }
 
-  function rysuj(kod,d){
-    var grupa=[], rundy={}, inne=[];
-    d.zak.forEach(function(m){
-      var n=rundaT(m.r);
-      if(n){ (rundy[n]=rundy[n]||[]).push(m); }
-      else if(m.rg||/^[A-Za-z]{1,3}$/.test(String(m.r||""))) grupa.push(m);
+  /* grupa rozpoznawana po rg (a gdy go brak, po krótkiej literowej wartości r); nazwa = wartość rg */
+  function kluczGrupy(m){
+    var rg=String(m.rg==null?"":m.rg).trim();
+    if(rg) return rg;
+    var r=String(m.r==null?"":m.r).trim();
+    return /^[A-Za-z]{1,3}$/.test(r)?r:null;
+  }
+  function nazwaGrupy(k){ return !k?"Grupa":(/^grup/i.test(k)?k:"Grupa "+k); }
+  function sekcje(lista_,pre,klasa,live){
+    var gr={}, rd={}, inne=[];
+    function tyt(t){ return pre?pre+" · "+t:t; }
+    lista_.forEach(function(m){
+      var n=rundaT(m.r), k;
+      if(n){ (rd[n]=rd[n]||[]).push(m); }
+      else if((k=kluczGrupy(m))!==null){ (gr[k]=gr[k]||[]).push(m); }
       else inne.push(m);
     });
-    var h="";
-    /* kolejność: na żywo (z podziałem na rundy) na samej górze, potem rundy od finału w dół,
-       grupa, reszta; wewnątrz rundy zostaje kolejność po numerze meczu (rosnąco) */
-    var gra=d.live.filter(function(m){return !zaplanowany(m)}), wkr=d.live.filter(zaplanowany);
-    function sekcje(lista_,pre,klasa){
-      var lg=[], lr={}, li=[], o="";
-      lista_.forEach(function(m){
-        var n=rundaT(m.r);
-        if(n){ (lr[n]=lr[n]||[]).push(m); }
-        else if(m.rg||/^[A-Za-z]{1,3}$/.test(String(m.r||""))) lg.push(m);
-        else li.push(m);
-      });
-      Object.keys(lr).map(Number).sort(function(a,b){return a-b}).forEach(function(n){
-        o+=blok(pre+" · "+nazwaRundy(n),lr[n].sort(poId),klasa,true);
-      });
-      o+=blok(pre+" · Grupa",lg.sort(poId),klasa,true);
-      o+=blok(pre,li.sort(poId),klasa,true);
-      return o;
-    }
-    h+=sekcje(gra,"Na żywo","live");
-    h+=sekcje(wkr,"Wkrótce","soon");
-    Object.keys(rundy).map(Number).sort(function(a,b){return a-b}).forEach(function(n){
-      h+=blok(nazwaRundy(n),rundy[n].sort(poId));
+    return {
+      rundy:function(){
+        var o="";
+        Object.keys(rd).map(Number).sort(function(a,b){return a-b}).forEach(function(n){
+          o+=blok(tyt(nazwaRundy(n)),rd[n].sort(poId),klasa,live);
+        });
+        return o;
+      },
+      grupy:function(){
+        var o="";
+        Object.keys(gr).sort(function(a,b){return a.localeCompare(b,undefined,{numeric:true})}).forEach(function(k){
+          o+=blok(tyt(nazwaGrupy(k)),gr[k].sort(poId),klasa,live);
+        });
+        return o;
+      },
+      inne:function(){ return blok(pre||"Pozostałe mecze",inne.sort(poId),klasa,live); }
+    };
+  }
+  function rysuj(kod,d){
+    var gra=d.live.filter(function(m){return !zaplanowany(m)}), wkr=d.live.filter(zaplanowany), h="";
+    /* kolejność: na żywo, potem wkrótce (każde: rundy od finału w dół, grupy A, B, …, reszta),
+       potem rozegrane (rundy od finału w dół, grupy, reszta); wewnątrz rundy/grupy rosnąco po numerze meczu */
+    [sekcje(gra,"Na żywo","live",true), sekcje(wkr,"Wkrótce","soon",true)].forEach(function(S){
+      h+=S.rundy()+S.grupy()+S.inne();
     });
-    h+=blok("Grupa",grupa.sort(poId));
-    h+=blok("Pozostałe mecze",inne.sort(poId));
+    var Z=sekcje(d.zak,"","",false);
+    h+=Z.rundy()+Z.grupy()+Z.inne();
     $("wynik").innerHTML=h||'<p class="opis">Turniej nie ma jeszcze żadnych meczów.</p>';
     $("stan").className=""; $("stan").textContent=kod+" · "+d.zak.length+" zakończonych, "+gra.length+" na żywo"+(wkr.length?", "+wkr.length+" wkrótce":"");
   }
