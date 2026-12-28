@@ -529,7 +529,7 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
         return '<tr><td class="av">'+sr(x.av)+'</td><td>'+(wiele&&x.el?'<span class="tt">'+esc(x.el)+'</span>':"")+esc(x.faza)+'</td><td class="wn">'+esc(x.wyn)+'</td><td>'+esc(x.zaw)+'</td><td>'+esc(x.prz)+'</td></tr>';
       }).join("")+'</tbody></table>':'<div class="pu">Brak rozegranych meczów ze średnimi.</div>';
   }
-  function otworz(t){ OTW=t; zbudujOkno(); $("ov").classList.add("on"); $("ovx").focus(); }
+  function otworz(t){ OTW=t; zbudujOkno(); $("ov").classList.add("on"); $("ovx").focus(); wyslij({lnd:"wys",akcja:"okno"}); }
   function zamknij(){ OTW=null; $("ov").classList.remove("on"); }
   $("bh").addEventListener("click",function(){ otworz("hi"); });
   $("bl").addEventListener("click",function(){ otworz("lo"); });
@@ -563,6 +563,21 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
     pobierzKonfig().then(ustawKonfig).catch(function(){ AKT=""; pusty(); $("wynik").innerHTML='<p class="opis" style="margin:22px 0">Nie udało się wczytać ustawień turnieju.</p>'; });
     /* co 2 minuty (gdy karta jest widoczna) sprawdzamy, czy panel nie wskazał innego turnieju */
     setInterval(function(){ if(!document.hidden) sprawdzKonfig(); },120000);
+  }
+
+  /* ---- osadzenie w iframe: widżet podaje stronie nadrzędnej swoją wysokość, a ta dopasowuje do niej ramkę (bez wewnętrznego przewijania) ---- */
+  function wyslij(m){ try{ if(window.parent&&window.parent!==window) window.parent.postMessage(m,"*"); }catch(e){} }
+  var ostW=0, rafW=0;
+  function wysokosc(){
+    rafW=0;
+    var h=Math.ceil(document.body.getBoundingClientRect().height);
+    if(h&&h!==ostW){ ostW=h; wyslij({lnd:"wys",h:h}); }
+  }
+  function zglosWys(){ if(!rafW) rafW=requestAnimationFrame(wysokosc); }
+  if(window.parent&&window.parent!==window){
+    if(window.ResizeObserver) new ResizeObserver(zglosWys).observe(document.body);
+    window.addEventListener("load",zglosWys); window.addEventListener("resize",zglosWys);
+    zglosWys();
   }
 })();
 </script>
