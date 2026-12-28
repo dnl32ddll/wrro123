@@ -70,6 +70,9 @@ button:disabled{opacity:.6;cursor:wait}
 .lv{align-self:center;font-size:.72rem;color:#ffd6dc}
 .sk{align-self:center;padding:2px 7px;border-radius:5px;background:#1b3a66;color:var(--tekst2);font-size:.75rem}
 .runda.soon h2{background:#1b3a66}
+.bn{flex:none;align-self:center;min-width:26px;font-size:.72rem;font-weight:300;letter-spacing:.02em;color:#c9d6ee}
+.bn:empty{display:none}
+.zbn .bn:empty{display:block}   /* gdy turniej podaje tarcze, wszystkie wiersze mają tę samą szerokość kolumny */
 .rz{display:none}
 .pr:empty{display:none}
 /* widok komputera: jeden mecz = jeden wiersz (flaga, nazwisko, średnia, wynik, średnia, nazwisko, flaga) */
@@ -93,7 +96,7 @@ button:disabled{opacity:.6;cursor:wait}
   .mecz{padding:10px 14px;align-items:center}
   .pr:empty{display:block}
   .pr{flex:0 0 104px}
-  .mecz::before{content:"";flex:0 0 104px}   /* lustrzany odstęp po lewej, żeby wynik był dokładnie na środku */
+  .bn,.bn:empty{display:block;flex:0 0 104px;font-size:.8rem}   /* lewa kolumna (tarcza) tej samej szerokości co prawa ze znacznikami, żeby wynik był dokładnie na środku */
 }
 </style>
 </head>
@@ -173,6 +176,14 @@ button:disabled{opacity:.6;cursor:wait}
   }
 
   /* ---- HTML meczu ---- */
+  /* numer tarczy z pola bns (a gdy go brak, z bn): „B1”, „B16”… */
+  function tarcza(m){
+    var v=m.bns; if(v==null||v===""||(Array.isArray(v)&&!v.length)) v=m.bn;
+    if(Array.isArray(v)) v=v.join("/");
+    v=String(v==null?"":v).trim(); if(!v) return "";
+    if(/^\d+(\/\d+)*$/.test(v)) return "B"+v;
+    return v.replace(/^board\s*/i,"B").replace(/^b(\d)/,"B$1");
+  }
   function zaplanowany(m){ return m.ms==null||String(m.ms).trim()===""; }   /* na liście „live”, ale bez wyniku = jeszcze nie ruszył */
   /* ---- filtr: kraje (kod DartConnect) i/lub fragment nazwiska gracza ---- */
   var F={kraje:{},q:""}, OST={kod:null,d:null};
@@ -199,7 +210,7 @@ button:disabled{opacity:.6;cursor:wait}
         +'<span class="n">'+esc(imie(n))+'</span>'+(s?'<span class="sr">('+s+')</span>':"")+'</div>';
     }
     var wynikTxt=(w.a==null)?'<span class="vs">vs</span>':'<b class="'+(wa?"w":(wb?"p":""))+'">'+w.a+'</b><i>–</i><b class="'+(wb?"w":(wa?"p":""))+'">'+w.b+'</b>';
-    var h='<div class="mecz"><div class="gr">'
+    var h='<div class="mecz"><span class="bn">'+esc(tarcza(m))+'</span><div class="gr">'
       +gr(m.hcf||m.hc,m.hic,sr(m.hp5),wa,wb,w.a)
       +gr(m.acf||m.ac,m.aic,sr(m.ap5),wb,wa,w.b)+'</div>'
       +'<div class="rz">'+zaw(m.hcf||m.hc,m.hic,sr(m.hp5),wa,wb)+'<div class="sc">'+wynikTxt+'</div>'+zaw(m.acf||m.ac,m.aic,sr(m.ap5),wb,wa)+'</div>';
@@ -350,6 +361,7 @@ button:disabled{opacity:.6;cursor:wait}
       });
       h+=zwin("zak","dzial","Zakończone",d.zak.length,tr);
     }
+    $("wynik").classList.toggle("zbn",dPelne.zak.concat(dPelne.live).some(function(m){return tarcza(m)!==""}));
     $("wynik").innerHTML=h||('<p class="opis">'+(filtrAktywny()?"Brak meczów dla wybranego filtra.":"Turniej nie ma jeszcze żadnych meczów.")+'</p>');
     $("stan").className=""; $("stan").textContent="";   /* bez podsumowania; zostają tylko komunikaty o błędach */
   }
