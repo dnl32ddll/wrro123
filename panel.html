@@ -149,7 +149,7 @@ function ustawKodIframe(){
     url="https://"+host+"/"+(rep.toLowerCase()===host?"":rep+"/")+(U.widzet==="index.html"?"":U.widzet);
   }
   var host2=url?url.replace(/^(https:\/\/[^\/]+).*$/,"$1"):"";
-  $("#iframe-kod").value=url?'<iframe id="lnd-wyniki" src="'+url+'" style="width:100%;height:900px;border:0" loading="lazy" title="Mecze turnieju"></iframe>\n<script>\nwindow.addEventListener("message",function(e){\n  if(e.origin!=="'+host2+'")return;\n  var d=e.data,f=document.getElementById("lnd-wyniki");\n  if(!d||d.lnd!=="wys"||!f||e.source!==f.contentWindow)return;\n  if(d.akcja==="okno"){f.scrollIntoView({block:"start"});return}\n  if(d.h)f.style.height=d.h+"px";\n});\n<\/script>':"Uzupełnij repozytorium w ustawieniach.";
+  $("#iframe-kod").value=url?'<iframe id="lnd-wyniki" src="'+url+'" style="width:100%;height:900px;border:0" title="Mecze turnieju"></iframe>\n<script>(function(){var o="'+host2+'",f=document.getElementById("lnd-wyniki");if(!f)return;function p(){try{f.contentWindow.postMessage({lnd:"pytaj"},o)}catch(e){}}window.addEventListener("message",function(e){var d=e.data;if(e.origin!==o||!d||d.lnd!=="wys"||e.source!==f.contentWindow)return;if(d.akcja==="okno"){f.scrollIntoView({block:"start"});return}if(d.h)f.style.height=d.h+"px"});f.addEventListener("load",p);p()})();<\/script>':"Uzupełnij repozytorium w ustawieniach.";
 }
 
 /* ---------- sprawdzanie kodu (dane z DartConnecta przez pośrednika) ---------- */
