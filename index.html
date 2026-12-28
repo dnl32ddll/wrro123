@@ -37,6 +37,8 @@ button:disabled{opacity:.6;cursor:wait}
 .wyn{width:28px;text-align:center;font-weight:700;font-size:1.05rem}
 .wo{align-self:center;padding:2px 7px;border-radius:5px;background:#24457a;color:var(--tekst2);font-size:.75rem}
 .lv{align-self:center;font-size:.72rem;color:#ffd6dc}
+.sk{align-self:center;padding:2px 7px;border-radius:5px;background:#1b3a66;color:var(--tekst2);font-size:.75rem}
+.runda.soon h2{background:#1b3a66}
 </style>
 </head>
 <body>
@@ -105,8 +107,10 @@ button:disabled{opacity:.6;cursor:wait}
   }
 
   /* ---- HTML meczu ---- */
+  function zaplanowany(m){ return m.ms==null||String(m.ms).trim()===""; }   /* na liście „live”, ale bez wyniku = jeszcze nie ruszył */
   function wiersz(m,live){
-    var w=wynik(m), wa=!w.wo&&w.a>w.b, wb=!w.wo&&w.b>w.a;
+    var soon=live&&zaplanowany(m);
+    var w=soon?{a:null,b:null,wo:false}:wynik(m), wa=!w.wo&&w.a>w.b, wb=!w.wo&&w.b>w.a;
     function gr(n,k,s,wyg,prz,pkt){
       var f=flaga(k);
       return '<div class="'+(wyg?"w":(prz?"p":""))+'">'+(f?'<img class="fl" src="'+f+'" alt="" loading="lazy">':'<span class="fl"></span>')
@@ -116,7 +120,8 @@ button:disabled{opacity:.6;cursor:wait}
       +gr(m.hcf||m.hc,m.hic,sr(m.hp5),wa,wb,w.a)
       +gr(m.acf||m.ac,m.aic,sr(m.ap5),wb,wa,w.b)+'</div>';
     if(w.wo) h+='<span class="wo">w/o</span>';
-    if(live) h+='<span class="lv">● na żywo</span>';
+    if(soon) h+='<span class="sk">wkrótce</span>';
+    else if(live) h+='<span class="lv">● na żywo</span>';
     return h+'</div>';
   }
   function blok(tytul,lista_,klasa,live){
@@ -137,25 +142,31 @@ button:disabled{opacity:.6;cursor:wait}
     var h="";
     /* kolejność: na żywo (z podziałem na rundy) na samej górze, potem rundy od finału w dół,
        grupa, reszta; wewnątrz rundy zostaje kolejność po numerze meczu (rosnąco) */
-    var lg=[], lr={}, li=[];
-    d.live.forEach(function(m){
-      var n=rundaT(m.r);
-      if(n){ (lr[n]=lr[n]||[]).push(m); }
-      else if(m.rg||/^[A-Za-z]{1,3}$/.test(String(m.r||""))) lg.push(m);
-      else li.push(m);
-    });
-    Object.keys(lr).map(Number).sort(function(a,b){return a-b}).forEach(function(n){
-      h+=blok("Na żywo · "+nazwaRundy(n),lr[n].sort(poId),"live",true);
-    });
-    h+=blok("Na żywo · Grupa",lg.sort(poId),"live",true);
-    h+=blok("Na żywo",li.sort(poId),"live",true);
+    var gra=d.live.filter(function(m){return !zaplanowany(m)}), wkr=d.live.filter(zaplanowany);
+    function sekcje(lista_,pre,klasa){
+      var lg=[], lr={}, li=[], o="";
+      lista_.forEach(function(m){
+        var n=rundaT(m.r);
+        if(n){ (lr[n]=lr[n]||[]).push(m); }
+        else if(m.rg||/^[A-Za-z]{1,3}$/.test(String(m.r||""))) lg.push(m);
+        else li.push(m);
+      });
+      Object.keys(lr).map(Number).sort(function(a,b){return a-b}).forEach(function(n){
+        o+=blok(pre+" · "+nazwaRundy(n),lr[n].sort(poId),klasa,true);
+      });
+      o+=blok(pre+" · Grupa",lg.sort(poId),klasa,true);
+      o+=blok(pre,li.sort(poId),klasa,true);
+      return o;
+    }
+    h+=sekcje(gra,"Na żywo","live");
+    h+=sekcje(wkr,"Wkrótce","soon");
     Object.keys(rundy).map(Number).sort(function(a,b){return a-b}).forEach(function(n){
       h+=blok(nazwaRundy(n),rundy[n].sort(poId));
     });
     h+=blok("Grupa",grupa.sort(poId));
     h+=blok("Pozostałe mecze",inne.sort(poId));
     $("wynik").innerHTML=h||'<p class="opis">Turniej nie ma jeszcze żadnych meczów.</p>';
-    $("stan").className=""; $("stan").textContent=kod+" · "+d.zak.length+" zakończonych, "+d.live.length+" na żywo";
+    $("stan").className=""; $("stan").textContent=kod+" · "+d.zak.length+" zakończonych, "+gra.length+" na żywo"+(wkr.length?", "+wkr.length+" wkrótce":"");
   }
 
   /* ---- pobieranie ---- */
@@ -169,19 +180,23 @@ button:disabled{opacity:.6;cursor:wait}
     return fetch(adresDanych(kod),{cache:"no-store"})
       .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); });
   }
-  function planuj(kod){
-    clearInterval(timer);
-    timer=setInterval(function(){
-      if(document.hidden) return;                 /* karta w tle: nie odpytujemy */
-      pobierz(kod).then(function(j){
-        bladPod=0; rysuj(kod,mecze(j));
-        $("stan").textContent+=" · odświeżono "+godz()+" (auto co "+(CO_MS/1000)+" s)";
-      }).catch(function(){
-        bladPod++;                                /* zostają ostatnie dane, bez czyszczenia ekranu */
-        $("stan").textContent=kod+" · nie udało się odświeżyć (ostatnie dane widoczne), próba za "+(CO_MS/1000)+" s";
-      });
-    },CO_MS);
+  var biezacy=null;
+  function odswiez(kod){
+    pobierz(kod).then(function(j){
+      bladPod=0; rysuj(kod,mecze(j));
+      $("stan").textContent+=" · odświeżono "+godz()+" (auto co "+(CO_MS/1000)+" s)";
+    }).catch(function(){
+      bladPod++;                                  /* zostają ostatnie dane, bez czyszczenia ekranu */
+      $("stan").textContent=kod+" · nie udało się odświeżyć (ostatnie dane widoczne), próba za "+(CO_MS/1000)+" s";
+    });
   }
+  function planuj(kod){
+    clearInterval(timer); biezacy=kod;
+    timer=setInterval(function(){ odswiez(kod); },CO_MS);   /* działa też, gdy karta jest w tle */
+  }
+  document.addEventListener("visibilitychange",function(){
+    if(!document.hidden&&biezacy&&timer) odswiez(biezacy);   /* po powrocie na kartę od razu świeże dane */
+  });
   function wczytaj(kod){
     clearInterval(timer);
     $("reczne").style.display="none"; $("wynik").innerHTML="";
@@ -209,7 +224,7 @@ button:disabled{opacity:.6;cursor:wait}
   });
   $("pokaz").addEventListener("click",function(){
     var kod=kodZ($("link").value)||"turniej";
-    try{ clearInterval(timer); rysuj(kod,mecze(JSON.parse($("json").value))); $("reczne").style.display="none"; }
+    try{ clearInterval(timer); timer=null; rysuj(kod,mecze(JSON.parse($("json").value))); $("reczne").style.display="none"; }
     catch(e){ $("stan").className="err"; $("stan").textContent="To nie wygląda na dane turnieju (oczekiwany JSON z polami matches_completed / matches_live)."; }
   });
 
