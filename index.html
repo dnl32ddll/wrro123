@@ -11,6 +11,8 @@
 body{margin:0;padding:14px;background:var(--tlo);color:var(--tekst);font:15px/1.35 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 .wrap{max-width:760px;margin:0 auto}
 h1{font-size:1.1rem;margin:0 0 10px}
+#tyt{font-size:1.45rem;line-height:1.2;margin:2px 0 4px;font-weight:700;color:var(--tekst)}
+body.pusty #tyt,body.nieakt #pasek{display:none!important}
 form{display:flex;gap:8px;flex-wrap:wrap}
 input[type=text]{flex:1 1 280px;min-width:0;padding:10px 12px;border-radius:8px;border:1px solid var(--linia);background:var(--karta);color:var(--tekst);font-size:1rem}
 button{padding:10px 18px;border-radius:8px;border:0;background:var(--akcent);color:#1a1405;font-weight:700;font-size:1rem;cursor:pointer}
@@ -128,6 +130,7 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
 </head>
 <body>
 <div class="wrap">
+  <h1 id="tyt">Wyniki</h1>
   <div class="pasek" id="pasek">
     <button id="od" type="button" disabled>Odśwież</button>
     <label><input type="checkbox" id="auto"> Autoodświeżanie (co 60 s)</label>
@@ -420,7 +423,7 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
   }
   function planuj(){
     clearInterval(timer); timer=null;
-    if(biezacy&&$("auto").checked) timer=setInterval(function(){ odswiez(biezacy); },CO_MS);   /* działa też, gdy karta jest w tle */
+    if(biezacy&&AKTYWNY&&$("auto").checked) timer=setInterval(function(){ odswiez(biezacy); },CO_MS);   /* działa też, gdy karta jest w tle */
   }
   $("auto").addEventListener("change",function(){
     planuj();
@@ -429,7 +432,7 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
   $("od").addEventListener("click",function(){
     function dane(){ if(biezacy) odswiez(biezacy); }
     if(NADPIS) return dane();
-    pobierzKonfig().then(function(k){ if(k!==AKT) ustawTurniej(k); else dane(); }).catch(dane);
+    pobierzKonfig().then(function(k){ if(!ustawKonfig(k)) dane(); }).catch(dane);
   });
   document.addEventListener("visibilitychange",function(){
     if(!document.hidden&&biezacy&&timer) odswiez(biezacy);   /* po powrocie na kartę (przy włączonym auto) od razu świeże dane */
@@ -458,10 +461,13 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
   function kodOk(t){ t=String(t==null?"":t).trim(); return /^[A-Za-z0-9_\-]{3,64}$/.test(t)?t:""; }
   function pobierzKonfig(){
     return fetch(KONFIG+"?t="+Date.now(),{cache:"no-store"}).then(function(r){
-      if(r.status===404) return "";
+      if(r.status===404) return {};
       if(!r.ok) throw new Error("HTTP "+r.status);
       return r.json();
-    }).then(function(j){ return (j&&typeof j==="object")?kodOk(j.event):""; });
+    }).then(function(j){
+      j=(j&&typeof j==="object")?j:{};
+      return {event:kodOk(j.event), nazwa:String(j.nazwa==null?"":j.nazwa).trim().slice(0,120), aktywny:j.aktywny!==false};
+    });
   }
   function pusty(){
     clearInterval(timer); timer=null; biezacy=null; OST.d=null; OST.kod=null;
@@ -470,11 +476,26 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
     $("wynik").innerHTML='<p class="opis" style="margin:22px 0">Brak aktywnego turnieju.</p>';
   }
   function ustawTurniej(kod){
-    if(kod===AKT) return;
+    if(kod===AKT) return false;
     AKT=kod;
     if(kod) wczytaj(kod); else pusty();
+    return true;
   }
-  function sprawdzKonfig(){ return pobierzKonfig().then(ustawTurniej).catch(function(){}); }
+  var AKTYWNY=true;                                    /* turniej aktywny = widzowie mają przyciski odświeżania */
+  function ustawKonfig(k){
+    $("tyt").textContent=k.nazwa?k.nazwa+" - wyniki":"Wyniki";
+    var bylo=AKTYWNY;
+    AKTYWNY=k.aktywny;
+    document.body.classList.toggle("nieakt",!AKTYWNY);
+    if(!AKTYWNY){ clearInterval(timer); timer=null; }
+    var zm=ustawTurniej(k.event);
+    if(!zm&&biezacy){
+      if(AKTYWNY&&!bylo) planuj();                     /* turniej znów aktywny */
+      else if(!AKTYWNY&&bylo){ odswiez(biezacy); return true; }   /* turniej właśnie zakończono: ostatnie, końcowe dane */
+    }
+    return zm;
+  }
+  function sprawdzKonfig(){ return pobierzKonfig().then(ustawKonfig).catch(function(){}); }
 
   /* ---- okno „Najwyższe / Najniższe średnie” (10 rekordów z rozegranych meczów) ---- */
   var OTW=null;
@@ -530,9 +551,12 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
   })();
   var q=/[?&]event=([^&]+)/.exec(location.search);
   if(q) NADPIS=kodOk(kodZ(decodeURIComponent(q[1])));
-  if(NADPIS) ustawTurniej(NADPIS);
+  if(NADPIS){
+    var pn=/[?&]nazwa=([^&]*)/.exec(location.search), pa=/[?&]aktywny=([^&]*)/.exec(location.search);   /* podgląd z panelu */
+    ustawKonfig({event:NADPIS,nazwa:pn?decodeURIComponent(pn[1]).trim():"",aktywny:!(pa&&decodeURIComponent(pa[1])==="0")});
+  }
   else{
-    pobierzKonfig().then(ustawTurniej).catch(function(){ AKT=""; pusty(); $("wynik").innerHTML='<p class="opis" style="margin:22px 0">Nie udało się wczytać ustawień turnieju.</p>'; });
+    pobierzKonfig().then(ustawKonfig).catch(function(){ AKT=""; pusty(); $("wynik").innerHTML='<p class="opis" style="margin:22px 0">Nie udało się wczytać ustawień turnieju.</p>'; });
     /* co 2 minuty (gdy karta jest widoczna) sprawdzamy, czy panel nie wskazał innego turnieju */
     setInterval(function(){ if(!document.hidden) sprawdzKonfig(); },120000);
   }
