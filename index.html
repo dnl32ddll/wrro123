@@ -105,7 +105,9 @@ body.pusty #gb{display:none!important}
 .okt td{padding:7px 12px;border-bottom:1px solid #16315a;white-space:nowrap}
 .okt tr:last-child td{border-bottom:0}
 .okt .av{font-weight:700;font-variant-numeric:tabular-nums}
-.okt .wn{font-variant-numeric:tabular-nums}
+.okt .wn{font-variant-numeric:tabular-nums;font-weight:700}
+.okt .wygr{color:#4ddc8c}
+.okt .przeg{color:#ff6b7d}
 .okt .tt{display:block;font-size:.72rem;color:var(--tekst2)}
 .okt .pu{padding:18px;color:var(--tekst2)}
 @media (max-width:600px){
@@ -529,7 +531,7 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
       [[m.hcf||m.hc,m.hic,m.hp5,w.a,m.acf||m.ac,w.b],[m.acf||m.ac,m.aic,m.ap5,w.b,m.hcf||m.hc,w.a]].forEach(function(x){
         var av=+x[2]; if(!(av>0)||!isFinite(av)) return;
         if(filtrAktywny()&&!graczPasuje(x[0],x[1])) return;
-        rec.push({av:av,faza:fazaM(m),el:elM(m),wyn:x[3]+" – "+x[5],zaw:imie(x[0]),prz:imie(x[4]),i:+m.i||0});
+        rec.push({av:av,faza:fazaM(m),el:elM(m),wyn:x[3]+" – "+x[5],wygr:(+x[3])>(+x[5]),zaw:imie(x[0]),prz:imie(x[4]),i:+m.i||0});
       });
     });
     rec.sort(function(a,b){ return (rosnaco?a.av-b.av:b.av-a.av)||(a.i-b.i); });
@@ -541,7 +543,7 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
     $("ovt").innerHTML=(OTW==="hi"?"Najwyższe średnie":"Najniższe średnie")+(filtrAktywny()?"<small>(filtr aktywny)</small>":"");
     $("ovb").innerHTML=r.length?'<table><thead><tr><th>Średnia</th><th>Faza</th><th>Wynik</th><th>Zawodnik</th><th>Przeciwnik</th></tr></thead><tbody>'
       +r.map(function(x){
-        return '<tr><td class="av">'+sr(x.av)+'</td><td>'+(wiele&&x.el?'<span class="tt">'+esc(x.el)+'</span>':"")+esc(x.faza)+'</td><td class="wn">'+esc(x.wyn)+'</td><td>'+esc(x.zaw)+'</td><td>'+esc(x.prz)+'</td></tr>';
+        return '<tr><td class="av">'+sr(x.av)+'</td><td>'+(wiele&&x.el?'<span class="tt">'+esc(x.el)+'</span>':"")+esc(x.faza)+'</td><td class="wn '+(x.wygr?"wygr":"przeg")+'">'+esc(x.wyn)+'</td><td>'+esc(x.zaw)+'</td><td>'+esc(x.prz)+'</td></tr>';
       }).join("")+'</tbody></table>':'<div class="pu">Brak rozegranych meczów ze średnimi.</div>';
   }
   var vpT=0;
