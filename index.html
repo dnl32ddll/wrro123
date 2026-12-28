@@ -232,13 +232,14 @@ button:disabled{opacity:.6;cursor:wait}
   }
   /* lista, którą można zwinąć i rozwinąć; stan (zw) przetrwa automatyczne odświeżenie */
   var zw={};
-  function zwin(k,klasa,tytul,n,tresc){
-    return '<div class="zwin'+(zw[k]?' zw':'')+'"><div class="nag '+klasa+'" data-k="'+esc(k)+'" role="button" tabindex="0">'+tytul
+  function zwin(k,klasa,tytul,n,tresc,domyslnieZwiniete){
+    var z=(k in zw)?zw[k]:!!domyslnieZwiniete;
+    return '<div class="zwin'+(z?' zw':'')+'"><div class="nag '+klasa+'" data-k="'+esc(k)+'" role="button" tabindex="0">'+tytul
       +'<span>'+n+' '+(n===1?"mecz":"meczów")+'</span></div><div class="tresc">'+tresc+'</div></div>';
   }
   function przelacz(nag){
-    var k=nag.getAttribute("data-k"); zw[k]=!zw[k];
-    nag.parentNode.classList.toggle("zw",!!zw[k]);
+    var k=nag.getAttribute("data-k"), el=nag.parentNode, z=!el.classList.contains("zw");
+    zw[k]=z; el.classList.toggle("zw",z);
   }
   $("wynik").addEventListener("click",function(e){ var n=e.target.closest&&e.target.closest(".nag"); if(n) przelacz(n); });
   $("wynik").addEventListener("keydown",function(e){
@@ -258,7 +259,7 @@ button:disabled{opacity:.6;cursor:wait}
         if(!l.length) return;
         var Z=sekcje(l,"","",false), blokiEl=Z.rundy()+Z.grupy()+Z.inne();
         if(EL.length>1){
-          tr+=zwin("tur:"+e,"tur",esc(e||"Pozostałe"),l.length,blokiEl);
+          tr+=zwin("tur:"+e,"tur",esc(e||"Pozostałe"),l.length,blokiEl,true);   /* przy wielu turniejach startują zwinięte */
         } else tr+=blokiEl;
       });
       h+=zwin("zak","dzial","Zakończone",d.zak.length,tr);
