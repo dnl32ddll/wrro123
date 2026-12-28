@@ -28,6 +28,9 @@ details{background:#fff;border-bottom:1px solid #d5d9e0;padding:8px 16px}
 summary{cursor:pointer;font-weight:600}
 .ustaw{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 12px;margin-top:10px}
 .ustaw label{display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:#5b6475}
+.pole{display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:#5b6475;margin-top:12px}
+.tick{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:.9rem;cursor:pointer}
+.tick input{width:16px;height:16px;margin:0;padding:0}
 .ustaw label.cala{grid-column:1/-1}
 .app{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:14px 16px;max-width:1500px;margin:0 auto}
 @media(min-width:1000px){.app{grid-template-columns:minmax(0,420px) minmax(0,1fr)}}
@@ -81,6 +84,10 @@ body.zablokowany>*:not(#brama):not(script){display:none}
         <input id="kod" placeholder="Wklej link z DartConnecta albo sam kod turnieju" autocomplete="off" spellcheck="false">
         <button id="b-sprawdz">Sprawdź i pokaż podgląd</button>
       </div>
+      <label class="pole">Nazwa turnieju (nagłówek na stronie: „Nazwa - wyniki”)
+        <input id="nazwa" maxlength="120" placeholder="np. PDC Players Championship 29" autocomplete="off"></label>
+      <label class="tick"><input type="checkbox" id="aktywny" checked> Turniej aktywny – widzowie widzą przyciski „Odśwież” i autoodświeżanie</label>
+      <p class="opis" style="margin-top:2px">Bez ptaszka widżet pokazuje wyniki bez odświeżania (np. po zakończeniu turnieju). Nazwa i ptaszek trafiają na stronę po „Aktualizuj stronę”.</p>
       <p class="opis">Np. <span class="kod">https://tv.dartconnect.com/event/pdcpc26e29/matches</span> albo <span class="kod">pdcpc26e29</span>. Niczego nie publikuje – to tylko sprawdzenie i podgląd.</p>
       <div class="info" id="i-wybrany">Nie wybrano jeszcze turnieju.</div>
       <div class="info" id="i-opub">Na stronie: <b>–</b> (kliknij „Wczytaj aktualne ustawienie”, żeby sprawdzić).</div>
@@ -128,11 +135,13 @@ var opublikowany=null; /* kod z pliku na GitHubie (null = jeszcze nie wczytano) 
 
 /* ---------- podgląd i kod iframe ---------- */
 function ustawPodglad(){
-  var f=$("#pod"), u=U.widzet+(wybrany?"?event="+encodeURIComponent(wybrany):"");
+  var f=$("#pod"), u=U.widzet+(wybrany?"?event="+encodeURIComponent(wybrany)+"&nazwa="+encodeURIComponent($("#nazwa").value.trim())+($("#aktywny").checked?"":"&aktywny=0"):"");
   if(!wybrany){ f.removeAttribute("src"); $("#pod-info").textContent="Po wybraniu turnieju pojawi się tu podgląd widżetu (plik „"+U.widzet+"” z tego samego folderu co panel)."; return }
   if(f.getAttribute("src")!==u) f.setAttribute("src",u);
   $("#pod-info").textContent="Podgląd pokazuje turniej „"+wybrany+"” (plik „"+U.widzet+"”). Na stronie turniej zmieni się dopiero po „Aktualizuj stronę”.";
 }
+$("#nazwa").addEventListener("change",ustawPodglad);
+$("#aktywny").addEventListener("change",ustawPodglad);
 function ustawKodIframe(){
   var p=U.repo.split("/"), url="";
   if(p.length===2&&p[0]&&p[1]){
@@ -182,10 +191,10 @@ function bladGH(r){
 }
 function pokazOpublikowany(o){
   if(o===null) return;
-  $("#i-opub").innerHTML=o.event?'Na stronie: <b>'+esc(o.event)+'</b>'+(o.zmieniono?' <span style="color:#6b7385">(ustawiono '+esc(new Date(o.zmieniono).toLocaleString("pl-PL"))+')</span>':""):'Na stronie: <b>brak aktywnego turnieju</b>';
+  $("#i-opub").innerHTML=o.event?'Na stronie: <b>'+esc(o.event)+'</b>'+(o.nazwa?' („'+esc(o.nazwa)+'”)':"")+(o.aktywny===false?' · <b>nieaktywny</b> (bez odświeżania)':' · aktywny')+(o.zmieniono?' <span style="color:#6b7385">(ustawiono '+esc(new Date(o.zmieniono).toLocaleString("pl-PL"))+')</span>':""):'Na stronie: <b>brak aktywnego turnieju</b>';
 }
 function parsujUstawienie(tekst){
-  try{ var j=JSON.parse(tekst); return {event:kodZ(j&&j.event),zmieniono:j&&j.zmieniono||""} }catch(e){ return {event:"",zmieniono:""} }
+  try{ var j=JSON.parse(tekst); return {event:kodZ(j&&j.event),nazwa:String(j&&j.nazwa||"").trim(),aktywny:!(j&&j.aktywny===false),zmieniono:j&&j.zmieniono||""} }catch(e){ return {event:"",nazwa:"",aktywny:true,zmieniono:""} }
 }
 $("#b-z-github").onclick=function(){
   czytajU(); if(!repoOk()) return status("Wpisz repozytorium w ustawieniach, np. konto/nazwa.","err");
@@ -195,7 +204,7 @@ $("#b-z-github").onclick=function(){
    .then(function(o){
      if(!o){ opublikowany=""; pokazOpublikowany({event:""}); return status("Na GitHubie nie ma jeszcze pliku „"+U.sciezka+"” – powstanie przy pierwszym „Aktualizuj stronę”.","info") }
      var u=parsujUstawienie(b64dec(o.content)); opublikowany=u.event; pokazOpublikowany(u);
-     if(u.event&&!$("#kod").value){ $("#kod").value=u.event; $("#b-sprawdz").click() }
+     if(u.event&&!$("#kod").value){ $("#kod").value=u.event; $("#nazwa").value=u.nazwa; $("#aktywny").checked=u.aktywny; $("#b-sprawdz").click() }
      status(u.event?"Wczytano aktualne ustawienie: "+u.event+".":"Wczytano: na stronie nie ma aktywnego turnieju.","ok");
    })
    .catch(function(e){status(e.message||"Nie udało się wczytać.","err")});
@@ -204,7 +213,7 @@ function zapiszUstawienie(kod,komunikat){
   czytajU();
   if(!repoOk()) return status("Wpisz repozytorium w ustawieniach, np. konto/nazwa.","err");
   if(!U.token) return status("Wklej token GitHub w ustawieniach.","err");
-  var u={event:kod,zmieniono:new Date().toISOString()}, tresc=JSON.stringify(u,null,2)+"\n";
+  var u=kod?{event:kod,nazwa:$("#nazwa").value.trim(),aktywny:$("#aktywny").checked,zmieniono:new Date().toISOString()}:{event:"",nazwa:"",aktywny:false,zmieniono:new Date().toISOString()}, tresc=JSON.stringify(u,null,2)+"\n";
   status("Publikuję…","info"); $("#b-publikuj").disabled=true; $("#b-wylacz").disabled=true;
   fetch(urlGH()+"?ref="+encodeURIComponent(U.galaz),{headers:naglGH(),cache:"no-store"})
    .then(function(r){ if(r.status===404) return {}; if(!r.ok) throw new Error(bladGH(r)); return r.json() })
