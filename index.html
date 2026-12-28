@@ -72,6 +72,9 @@ button:disabled{opacity:.6;cursor:wait}
 .bn{flex:none;align-self:center;min-width:26px;font-size:.72rem;font-weight:300;letter-spacing:.02em;color:#c9d6ee}
 .bn:empty{display:none}
 .zbn .bn:empty{display:block}   /* gdy turniej podaje tarcze, wszystkie wiersze mają tę samą szerokość kolumny */
+.st{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;box-sizing:border-box;border-radius:50%;border:1px solid #264b7e;color:#6d9be3;text-decoration:none}
+.st svg{width:14px;height:14px}
+.st:hover,.st:focus-visible{border-color:#6d9be3;background:rgba(109,155,227,.14);outline:none}
 .rz{display:none}
 .pr:empty{display:none}
 /* widok komputera: jeden mecz = jeden wiersz (flaga, nazwisko, średnia, wynik, średnia, nazwisko, flaga) */
@@ -154,6 +157,7 @@ button:disabled{opacity:.6;cursor:wait}
   function rundaT(r){ var m=/^T(\d+)$/.exec(String(r||"")); return m?+m[1]:0; }
 
   /* ---- zawodnik / flaga / wynik ---- */
+  var RECAP="https://recap.dartconnect.com/matches/";
   var KRAJE={ZE:"gb-eng",ZS:"gb-sct",WL:"gb-wls",ZU:"gb-nir",GB:"gb"};
   function flaga(k){
     k=String(k||"").toUpperCase(); if(!k) return "";
@@ -214,6 +218,9 @@ button:disabled{opacity:.6;cursor:wait}
     var pr="";
     if(et) pr+='<span class="et">'+esc(et)+'</span>';
     if(w.wo) pr+='<span class="wo">w/o</span>';
+    if(!live&&m.mi!=null&&String(m.mi).trim()!=="")   /* zakończony mecz: ikona statystyk -> podsumowanie meczu w nowej karcie */
+      pr+='<a class="st" href="'+RECAP+encodeURIComponent(String(m.mi).trim())+'" target="_blank" rel="noopener noreferrer" title="Statystyki meczu" aria-label="Statystyki meczu">'
+        +'<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="3" y="12" width="4.5" height="9" rx="1"/><rect x="9.75" y="4" width="4.5" height="17" rx="1"/><rect x="16.5" y="8" width="4.5" height="13" rx="1"/></svg></a>';
     if(soon) pr+='<span class="sk">wkrótce</span>';
     else if(live) pr+='<span class="lv">● na żywo</span>';
     h+='<div class="pr">'+pr+'</div>';
