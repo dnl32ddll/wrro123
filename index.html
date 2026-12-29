@@ -20,6 +20,7 @@ button{padding:10px 18px;border-radius:8px;border:0;background:var(--akcent);col
 button:disabled{opacity:.6;cursor:wait}
 .pasek{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:12px 0 0}
 #pasek2{margin-top:22px;padding-top:14px;border-top:1px solid var(--linia)}
+#od{min-width:118px}
 #od,.nar{padding:7px 14px;font-size:.9rem;background:var(--karta2);color:var(--tekst);border:1px solid var(--linia)}
 #od{background:#cc1f3c;border-color:#cc1f3c;color:#fff}
 #od:not(:disabled):hover{background:#e0294a;border-color:#e0294a}
@@ -424,7 +425,18 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
   }
 
   /* ---- pobieranie ---- */
-  var CO_MS=60000, timer=null, bladPod=0;
+  var CO_MS=60000, BLOK_S=60, timer=null, bladPod=0, blT=null;
+  /* po każdym odświeżeniu przycisk „Odśwież” jest zablokowany na BLOK_S sekund (z odliczaniem) */
+  function blokadaStop(){ clearInterval(blT); blT=null; $("od").textContent="Odśwież"; }
+  function blokada(){
+    clearInterval(blT); var koniec=Date.now()+BLOK_S*1000;
+    function tik(){
+      var s=Math.ceil((koniec-Date.now())/1000);
+      if(s<=0){ blokadaStop(); if(biezacy) $("od").disabled=false; return; }
+      $("od").disabled=true; $("od").textContent="Odśwież ("+s+" s)";
+    }
+    tik(); blT=setInterval(tik,1000);
+  }
   function adresDanych(kod){
     return POSREDNIK?POSREDNIK.replace(/\/+$/,"")+"/?event="+encodeURIComponent(kod):BAZA+encodeURIComponent(kod)+"/state/matches";
   }
@@ -441,7 +453,7 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
     }).catch(function(){
       bladPod++;                                  /* zostają ostatnie dane, bez czyszczenia ekranu */
       $("stan").textContent=kod+" · nie udało się odświeżyć (ostatnie dane widoczne)"+($("auto").checked?", próba za "+(CO_MS/1000)+" s":"");
-    }).then(function(){ if(biezacy===kod) $("od").disabled=false; });
+    }).then(function(){ if(biezacy===kod) blokada(); });
   }
   function planuj(){
     clearInterval(timer); timer=null;
@@ -449,7 +461,7 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
   }
   $("auto").addEventListener("change",function(){
     planuj();
-    if(biezacy&&$("auto").checked) odswiez(biezacy);     /* po zaznaczeniu od razu świeże dane */
+    if(biezacy&&$("auto").checked&&!$("od").disabled) odswiez(biezacy);     /* po zaznaczeniu od razu świeże dane – ale tylko poza blokadą (inaczej klikanie w pole omijałoby ją) */
   });
   $("od").addEventListener("click",function(){
     function dane(){ if(biezacy) odswiez(biezacy); }
@@ -457,10 +469,10 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
     pobierzKonfig().then(function(k){ if(!ustawKonfig(k)) dane(); }).catch(dane);
   });
   document.addEventListener("visibilitychange",function(){
-    if(!document.hidden&&biezacy&&timer) odswiez(biezacy);   /* po powrocie na kartę (przy włączonym auto) od razu świeże dane */
+    if(!document.hidden&&biezacy&&timer&&!$("od").disabled) odswiez(biezacy);   /* po powrocie na kartę (przy włączonym auto) świeże dane, o ile nie trwa blokada */
   });
   function wczytaj(kod){
-    clearInterval(timer); timer=null; if(biezacy!==kod) zw={}; biezacy=null; $("od").disabled=true;
+    clearInterval(timer); timer=null; if(biezacy!==kod) zw={}; biezacy=null; blokadaStop(); $("od").disabled=true;
     document.body.classList.remove("pusty"); $("wynik").innerHTML="";
     $("stan").className=""; $("stan").textContent="Pobieram dane…";
     pobierz(kod)
@@ -468,7 +480,7 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
         if(AKT!==kod) return;            /* w międzyczasie ustawiono inny turniej */
         $("stan").textContent="";
         rysuj(kod,mecze(j));
-        biezacy=kod; $("od").disabled=false;
+        biezacy=kod; blokada();
         planuj();
       })
       .catch(function(e){
@@ -493,7 +505,7 @@ body.pusty #pasek,body.pusty #pasek2,body.pusty #fp{display:none!important}
   }
   function pusty(){
     clearInterval(timer); timer=null; biezacy=null; OST.d=null; OST.kod=null;
-    document.body.classList.add("pusty"); $("od").disabled=true;
+    document.body.classList.add("pusty"); blokadaStop(); $("od").disabled=true;
     $("stan").className=""; $("stan").textContent="";
     $("wynik").innerHTML='<p class="opis" style="margin:22px 0">Brak aktywnego turnieju.</p>';
   }
